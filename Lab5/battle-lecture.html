@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Битва методов оптимизации · практика 5</title>
+  <style>
+    :root {
+      --bg: #f4efe6;
+      --paper: #fffdf8;
+      --ink: #1c1916;
+      --muted: #6b645b;
+      --line: #d9d0c3;
+      --accent: #1f4d63;
+      --accent-soft: #e4eef2;
+      --pivot: #b45309;
+      --pivot-soft: #f3e0c8;
+      --ok: #3f6212;
+      --ok-soft: #e8efd8;
+      --bad: #9f1239;
+      --shadow: 0 0 0 1px var(--line);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      font-family: "Segoe UI", "Iosevka", "Cambria", Georgia, serif;
+      background: var(--bg);
+      color: var(--ink);
+      overflow: hidden;
+    }
+    .app { display: grid; grid-template-rows: 56px 1fr 44px; height: 100%; }
+    header {
+      display: flex; align-items: center; gap: 16px;
+      padding: 0 18px; border-bottom: 1px solid var(--line); background: var(--paper);
+    }
+    header .brand { font-weight: 650; }
+    header .brand span { color: var(--muted); font-weight: 500; }
+    .phase {
+      font-size: 13px; color: var(--accent); background: var(--accent-soft);
+      padding: 4px 10px; border-radius: 999px; white-space: nowrap;
+    }
+    .progress { flex: 1; height: 4px; background: var(--line); border-radius: 99px; overflow: hidden; }
+    .progress > i { display: block; height: 100%; background: var(--accent); width: 0; }
+    .counter { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; min-width: 52px; text-align: right; }
+    .nav-btn {
+      appearance: none; border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+      height: 32px; min-width: 32px; padding: 0 10px; border-radius: 6px; cursor: pointer; font: inherit; font-size: 14px;
+    }
+    .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-btn:disabled { opacity: 0.35; cursor: default; }
+    .stage { display: grid; grid-template-columns: 200px 1fr; min-height: 0; }
+    .toc { border-right: 1px solid var(--line); padding: 14px 10px; overflow: auto; background: #f7f3eb; }
+    .toc h2 {
+      margin: 0 8px 10px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--muted); font-weight: 650;
+    }
+    .toc button {
+      display: block; width: 100%; text-align: left; border: 0; background: transparent; color: var(--muted);
+      font: inherit; font-size: 13px; padding: 7px 8px; border-radius: 6px; cursor: pointer;
+    }
+    .toc button.active { background: var(--paper); color: var(--ink); box-shadow: var(--shadow); }
+    .toc button .n { display: inline-block; width: 18px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    main { overflow: auto; padding: 22px 32px 28px; }
+    .slide { max-width: 1100px; }
+    .slide h1 { font-size: 28px; font-weight: 650; margin: 0 0 8px; letter-spacing: -0.02em; }
+    .lead { color: var(--muted); font-size: 16px; margin: 0 0 14px; line-height: 1.45; }
+    .say {
+      font-size: 18px; line-height: 1.4; margin: 0 0 16px; padding: 12px 16px;
+      background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0;
+    }
+    .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 0.9fr); gap: 16px; align-items: stretch; }
+    .schemes { display: flex; flex-direction: column; min-height: 0; }
+    .schemes #scheme-card { flex: 1; }
+    .card {
+      background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px;
+    }
+    .card h3 {
+      margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted);
+    }
+    .card p { margin: 0 0 8px; line-height: 1.45; font-size: 16px; }
+    .card p:last-child { margin-bottom: 0; }
+    .steps { margin: 0; padding: 0; list-style: none; }
+    .steps li { display: grid; grid-template-columns: 32px 1fr; gap: 12px; margin-bottom: 10px; font-size: 15.5px; line-height: 1.4; }
+    .steps li:last-child { margin-bottom: 0; }
+    .steps .num {
+      width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: #fff;
+      display: grid; place-items: center; font-size: 14px; font-weight: 650;
+    }
+    .idea-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+    .idea-pills button {
+      appearance: none; border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+      border-radius: 99px; padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer;
+    }
+    .idea-pills button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 650; }
+    .rebuild-nav { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; }
+    .rebuild-nav .cnt { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; }
+    .rebuild-nav .hint { font-size: 13px; color: var(--muted); }
+    .stream-pick { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; }
+    .stream-pick input {
+      width: 88px; font: inherit; font-size: 16px; color: var(--ink);
+      border: 1px solid var(--line); border-radius: 8px; background: var(--paper); padding: 6px 10px;
+    }
+    .stream-pick .got { font-weight: 650; color: var(--accent); font-size: 16px; }
+    .tag {
+      display: inline-block; font-size: 13px; padding: 3px 10px; border-radius: 99px;
+      background: var(--accent-soft); color: var(--accent); font-weight: 650;
+    }
+    .var-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr); gap: 16px; align-items: stretch; }
+    .var-layout > .card { height: 100%; }
+    .var-main {
+      background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px;
+      border-left: 4px solid var(--accent);
+    }
+    .var-kicker { margin: 0 0 6px; color: var(--muted); font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; }
+    .var-main h2 { margin: 0 0 12px; font-size: 30px; letter-spacing: -0.03em; font-weight: 650; }
+    .var-main p { margin: 14px 0 0; font-size: 18px; line-height: 1.45; }
+    .facts { display: grid; gap: 10px; }
+    .facts div { display: grid; grid-template-columns: 92px 1fr; gap: 8px; align-items: baseline; font-size: 16px; }
+    .facts .k { color: var(--muted); font-size: 13px; }
+    .cmd {
+      margin-top: 14px; font-family: Consolas, "Cascadia Mono", monospace; font-size: 14px;
+      background: #f7f3eb; border-radius: 8px; padding: 10px 12px;
+    }
+    .chain { display: grid; grid-template-columns: 1fr 28px 1fr 28px 1fr; gap: 8px; align-items: stretch; }
+    .chain .arrow { display: grid; place-items: center; color: var(--accent); font-size: 22px; }
+    .chain .node { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+    .chain .node b { display: block; margin-bottom: 6px; font-size: 18px; }
+    .chain .node p { margin: 0; line-height: 1.4; font-size: 15px; }
+    .score-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 14px; }
+    .score-row div { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 14px 14px 12px; }
+    .score-row b { display: block; font-size: 28px; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; margin-bottom: 4px; }
+    .score-row .plus { color: var(--ok); }
+    .score-row .minus { color: var(--bad); }
+    .score-row span { display: block; font-size: 14px; line-height: 1.35; }
+    .note { font-size: 14px; color: var(--muted); line-height: 1.45; margin: 12px 0 0; }
+    .limits { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+    .limits article {
+      border-radius: 12px; padding: 12px 14px 12px 16px; border: 1px solid var(--line);
+    }
+    .limits h3 { margin: 0 0 6px; font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; }
+    .limits p { margin: 0; font-size: 14.5px; line-height: 1.4; }
+    .limits .box { background: var(--accent-soft); border-color: #c5d5de; box-shadow: inset 4px 0 0 var(--accent); }
+    .limits .box h3 { color: var(--accent); }
+    .limits .ineq { background: var(--pivot-soft); border-color: #e6d3b8; box-shadow: inset 4px 0 0 var(--pivot); }
+    .limits .ineq h3 { color: var(--pivot); }
+    .use { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+    .use div { border-radius: 12px; padding: 10px 14px; border: 1px solid var(--line); }
+    .use b { display: block; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 4px; }
+    .use p { margin: 0; font-size: 14.5px; line-height: 1.4; }
+    .use .yes { background: var(--ok-soft); border-color: #c9d6b0; }
+    .use .yes b { color: var(--ok); }
+    .use .no { background: #f8e8ea; border-color: #e8c5cc; }
+    .use .no b { color: var(--bad); }
+    footer {
+      border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between;
+      padding: 0 16px; background: var(--paper); color: var(--muted); font-size: 12px;
+    }
+    kbd { font-family: inherit; font-size: 11px; border: 1px solid var(--line); background: #f7f3eb; padding: 1px 5px; border-radius: 4px; }
+    @media (max-width: 1100px) {
+      .stage { grid-template-columns: 160px 1fr; }
+      .split, .var-layout, .chain, .score-row, .limits, .use { grid-template-columns: 1fr; }
+      .chain .arrow { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">Битва методов <span>· практика 5</span></div>
+      <div class="phase" id="phase"></div>
+      <div class="progress"><i id="bar"></i></div>
+      <div class="counter" id="counter"></div>
+      <button class="nav-btn" id="prev" type="button">←</button>
+      <button class="nav-btn" id="next" type="button">→</button>
+    </header>
+    <div class="stage">
+      <nav class="toc" id="toc"></nav>
+      <main id="main"></main>
+    </div>
+    <footer>
+      <div>Формулы функций в методических указаниях. Код стартует из шаблона.</div>
+      <div><kbd>←</kbd> <kbd>→</kbd> листают · <kbd>F11</kbd></div>
+    </footer>
+  </div>
+<script>
+(function () {
+  const schemes = [
+    { pill: "Последовательная", title: "Сначала один, потом другой",
+      text: "Первый метод обходит область и находит яму. Второй садится на её дно. Пример: дифференциальная эволюция, затем Нелдер–Мид." },
+    { pill: "Встроенная", title: "Один метод внутри шага другого",
+      text: "Локальный поиск вызывается по ходу основного метода, улучшенная точка возвращается обратно. Пример: раз в несколько поколений симплекс для лучших особей ГА." },
+    { pill: "Операторная", title: "Кусок одного стоит на месте куска другого",
+      text: "Правило принятия новой точки берут из отжига, а поиск ведёт генетический алгоритм, рой или эволюция. Пример: потомок проходит критерий Метрополиса." },
+    { pill: "Островная", title: "Несколько методов идут рядом",
+      text: "Каждый метод ищет сам и через фиксированное число шагов отдаёт другим лучшие точки. На битве острова идут по очереди. Пример: ГА, рой и эволюция." },
+    { pill: "Адаптивная", title: "Метод меняется, когда поиск встал",
+      text: "Пока есть улучшение, работает один метод. Нет улучшения несколько шагов подряд, и включается другой. Пример: отжиг, при застое симплекс и новый нагрев." }
+  ];
+
+  const variants = [
+    { pill: "1", scheme: "встроенная", title: "ГА и Нелдер–Мид",
+      text: "Каждые несколько поколений симплекс стартует из лучших особей. ГА выбирает яму на сетке минимумов, симплекс садится на дно.",
+      fn: "Растригина", domain: "[−5.12, 5.12]²", star: "0 в (0, 0)", cmd: "rastrigin" },
+    { pill: "2", scheme: "операторная", title: "ГА и отжиг",
+      text: "Потомок занимает место родителя по правилу Метрополиса, температура падает. Так ГА не сходится слишком рано, когда второй минимум далеко.",
+      fn: "Швефеля", domain: "[−500, 500]²", star: "0 в (420.969, 420.969)", cmd: "schwefel" },
+    { pill: "3", scheme: "последовательная", title: "ГА и метод ломаных",
+      text: "После ГА лучшая точка уточняется по каждой оси методом Пиявского. Константу Липшица берут по уже посчитанным точкам. Для узких минимумов у границы.",
+      fn: "Hölder table", domain: "[−10, 10]²", star: "−19.2085, четыре точки", cmd: "holder_table" },
+    { pill: "4", scheme: "встроенная", title: "ГА и градиент",
+      text: "Лучшую особь доводит градиент или BFGS, и улучшенная точка возвращается в популяцию. Градиент считают по значениям функции. Для оврага.",
+      fn: "Розенброка", domain: "[−2, 2] × [−1, 3]", star: "0 в (1, 1)", cmd: "rosenbrock" },
+    { pill: "5", scheme: "операторная", title: "Отжиг и ломаные",
+      text: "Шаг отжига идёт вдоль случайного направления, а минимум на этом отрезке ищет метод ломаных. Для множества мелких ям вокруг глобальной.",
+      fn: "Экли", domain: "[−5, 5]²", star: "0 в (0, 0)", cmd: "ackley" },
+    { pill: "6", scheme: "адаптивная", title: "Отжиг и Нелдер–Мид",
+      text: "Если несколько шагов нет улучшения, запускается симплекс, затем отжиг нагревают снова. Минимум лежит на границе области.",
+      fn: "Eggholder", domain: "[−512, 512]²", star: "−959.641 в (512, 404.23)", cmd: "eggholder" },
+    { pill: "7", scheme: "операторная", title: "Отжиг и запреты",
+      text: "Вокруг уже исследованной ямы ставится запретный круг, и отжиг туда не возвращается. Для многих почти равных минимумов.",
+      fn: "Леви N.13", domain: "[−10, 10]²", star: "0 в (1, 1)", cmd: "levy13" },
+    { pill: "8", scheme: "последовательная", title: "Муравьи и Нелдер–Мид",
+      text: "Архив муравьёв задаёт, где брать новые точки. Лучшую доводит симплекс. Глобальных минимумов несколько, в ответе достаточно любого.",
+      fn: "Химмельблау", domain: "[−5, 5]²", star: "0, четыре точки", cmd: "himmelblau" },
+    { pill: "9", scheme: "операторная", title: "Муравьи и отжиг",
+      text: "Новую точку принимают в архив по Метрополису. Испарение следа связано с падением температуры. Для плато с резкими пиками.",
+      fn: "Cross-in-tray", domain: "[−10, 10]²", star: "−2.0626, четыре точки", cmd: "cross_in_tray" },
+    { pill: "10", scheme: "последовательная", title: "Муравьи на сетке",
+      text: "Сначала выбирают узел по x₁, потом по x₂. Когда муравьи сошлись, сетку делают чаще вокруг лучшего узла. Для узкой долины.",
+      fn: "Михалевича", domain: "[0, π]²", star: "−1.8013 в (2.203, 1.571)", cmd: "michalewicz" },
+    { pill: "11", scheme: "встроенная", title: "Пчёлы и Нелдер–Мид",
+      text: "Разведчики ищут по области, источник-лидер уточняет симплекс. Значения сильно разбросаны, источники сравнивают по рангу.",
+      fn: "Гольдштейна–Прайса", domain: "[−2, 2]²", star: "3 в (0, −1)", cmd: "goldstein_price" },
+    { pill: "12", scheme: "последовательная", title: "Пчёлы и разбиение по осям",
+      text: "Функция распадается в сумму по координатам. Каждая ось отдельный этап, как в динамическом программировании, и его решают пчёлы. Распад нужно показать в отчёте.",
+      fn: "Стыбинского–Танга", domain: "[−5, 5]²", star: "−78.332 в (−2.904, −2.904)", cmd: "styblinski_tang" },
+    { pill: "13", scheme: "встроенная", title: "Пчёлы и ломаные",
+      text: "Участки вокруг лучших точек сужаются по оценке Липшица. Внутри участка по осям работает метод ломаных. Рельеф колеблется вокруг минимума.",
+      fn: "Drop-wave", domain: "[−5.12, 5.12]²", star: "−1 в (0, 0)", cmd: "drop_wave" },
+    { pill: "14", scheme: "операторная", title: "Рой и отжиг",
+      text: "Глобального лидера роя меняют по Метрополису, не на каждом шаге на лучшую частицу. Так рой реже сходится раньше времени.",
+      fn: "Шаффера N.2", domain: "[−100, 100]²", star: "0 в (0, 0)", cmd: "schaffer2" },
+    { pill: "15", scheme: "операторная", title: "Рой и мутация",
+      text: "Частица с упавшей скоростью получает гауссов толчок или стартует заново. Почти всюду плоско, а минимум узкая яма.",
+      fn: "Изома", domain: "[−100, 100]²", star: "−1 в (π, π)", cmd: "easom" },
+    { pill: "16", scheme: "встроенная", title: "Рой и Лагранж",
+      text: "Рой минимизирует функцию Лагранжа, затем точку проверяют по условиям Куна–Таккера. Оптимум лежит на границе круга.",
+      fn: "Розенброка на круге", domain: "[−1.5, 1.5]²", star: "0 в (1, 1)", limit: "x₁² + x₂² ≤ 2", cmd: "rosenbrock_disk" },
+    { pill: "17", scheme: "последовательная", title: "Эволюция и Нелдер–Мид",
+      text: "Эволюция сужает область, симплекс идёт вдоль узкого хребта. Хребет такой узкий, что порог успеха здесь 10⁻², а не 10⁻⁴.",
+      fn: "Букина N.6", domain: "[−15, −5] × [−3, 3]", star: "0 в (−10, 1)", cmd: "bukin6" },
+    { pill: "18", scheme: "операторная", title: "Эволюция и отжиг",
+      text: "Пробный вектор принимают по Метрополису. Шаг и вероятность скрещивания двигаются вместе с температурой. Плоские участки и крутые стенки.",
+      fn: "Била", domain: "[−4.5, 4.5]²", star: "0 в (3, 0.5)", cmd: "beale" },
+    { pill: "19", scheme: "операторная", title: "Кукушка и кроссовер",
+      text: "Полёты Леви дают дальние прыжки, кроссовер генетического алгоритма склеивает удачные гнёзда. Несколько минимумов и седла между ними.",
+      fn: "Шестигорбый верблюд", domain: "[−3, 3] × [−2, 2]", star: "−1.0316, две точки", cmd: "six_hump_camel" },
+    { pill: "20", scheme: "островная", title: "Острова ГА, роя и эволюции",
+      text: "Три метода идут по очереди и обмениваются лучшими точками. Параллельный запуск на битве не засчитывается. Минимумы лежат в разных частях области.",
+      fn: "Бранина", domain: "[−5, 10] × [0, 15]", star: "0.397887, три точки", cmd: "branin" }
+  ];
+
+  function bindStepper(steps, paint) {
+    let k = 0;
+    const pills = document.getElementById("step-pills");
+    pills.innerHTML = steps.map(function (s, j) {
+      return "<button type='button' data-k='" + j + "'>" + s.pill + "</button>";
+    }).join("");
+    function go(next) {
+      k = next;
+      paint(steps[k], k);
+      document.getElementById("rb-prev").disabled = k === 0;
+      document.getElementById("rb-next").disabled = k === steps.length - 1;
+      document.getElementById("step-cnt").textContent = (k + 1) + " / " + steps.length;
+      pills.querySelectorAll("button").forEach(function (b) {
+        b.classList.toggle("on", +b.getAttribute("data-k") === k);
+      });
+    }
+    document.getElementById("rb-prev").onclick = function () { if (k > 0) go(k - 1); };
+    document.getElementById("rb-next").onclick = function () { if (k < steps.length - 1) go(k + 1); };
+    pills.onclick = function (e) {
+      const b = e.target.closest("button[data-k]");
+      if (!b) return;
+      go(+b.getAttribute("data-k"));
+    };
+    return go;
+  }
+
+  const slides = [
+    {
+      phase: "Задание",
+      toc: "Что сделать",
+      title: "Битва методов",
+      lead: "",
+      html: `
+        <div class="say">Минимум функции двух переменных. Связка из двух или трёх методов. Бюджет 10 000 вычислений функции.</div>
+        <div class="split">
+          <div class="card">
+            <h3>Ход работы</h3>
+            <ol class="steps">
+              <li><span class="num">1</span><div>Копируете выданную папку <b>student_template</b> в свой репозиторий. Меняете только <b>optimizer.py</b> и текст <b>README.md</b>.</div></li>
+              <li><span class="num">2</span><div>Вариант на следующем слайде: номер в потоке по модулю 20. Там связка и функция. Свою связку сначала согласуете.</div></li>
+              <li><span class="num">3</span><div>В шаблоне две заглушки, <b>global_stage</b> и <b>local_stage</b>. Их заменяете своим гибридом. Функцию считаете только через <b>Budget.eval</b>.</div></li>
+              <li><span class="num">4</span><div><b>python run.py</b> печатает аргументы, значение и время. <b>python demo.py</b> сохраняет три рисунка: линии уровня, сходимость, гибрид и его части.</div></li>
+            </ol>
+          </div>
+          <div class="schemes">
+            <div class="rebuild-nav">
+              <button class="nav-btn" id="rb-prev" type="button">←</button>
+              <button class="nav-btn" id="rb-next" type="button">→</button>
+              <span class="cnt" id="step-cnt"></span>
+              <span class="hint">пять способов соединить</span>
+            </div>
+            <div class="idea-pills" id="step-pills"></div>
+            <div class="card" id="scheme-card"></div>
+          </div>
+        </div>
+        <div class="limits">
+          <article class="box">
+            <h3>Прямоугольник, у всех</h3>
+            <p>Область ограничена по обеим осям. Точка за краем в ответ не идёт. Удерживаете её проекцией, отражением или штрафом и пишете способ в отчёте.</p>
+          </article>
+          <article class="ineq">
+            <h3>Условие g(x) ≤ 0, только вариант 16</h3>
+            <p>Круг x₁² + x₂² ≤ 2 на функции Розенброка. Точка вне круга на битве не засчитывается. Резерв: Mishra's Bird, (x₁+5)² + (x₂+5)² &lt; 25, команда mishra_bird.</p>
+          </article>
+        </div>
+        <div class="use">
+          <div class="yes">
+            <b>Можно</b>
+            <p>numpy и matplotlib. Свой код методов. Из scipy только Нелдер–Мид или BFGS, и только как один кусок гибрида. Это пишете в отчёте.</p>
+          </div>
+          <div class="no">
+            <b>Нельзя</b>
+            <p>Готовый глобальный поиск целиком: differential_evolution, dual_annealing. Печать и рисунки внутри optimize. Любые правки functions.py.</p>
+          </div>
+        </div>
+      `,
+      onEnter: function () {
+        bindStepper(schemes, function (s) {
+          document.getElementById("scheme-card").innerHTML =
+            "<h3>Схема в отчёте</h3><p><span class='tag'>" + s.pill + "</span></p>" +
+            "<p style='margin-top:12px'><b>" + s.title + ".</b> " + s.text + "</p>";
+        })(0);
+      }
+    },
+    {
+      phase: "Варианты",
+      toc: "Свой вариант",
+      title: "Свой вариант",
+      lead: "Номер в потоке по модулю 20. Остаток 0 означает вариант 20. Для 32 это 12.",
+      html: `
+        <div class="stream-pick">
+          <label for="stream-n">Номер в потоке</label>
+          <input id="stream-n" type="number" min="1" inputmode="numeric">
+          <span class="got" id="stream-out"></span>
+        </div>
+        <div class="rebuild-nav">
+          <button class="nav-btn" id="rb-prev" type="button">←</button>
+          <button class="nav-btn" id="rb-next" type="button">→</button>
+          <span class="cnt" id="step-cnt"></span>
+          <span class="hint">стрелки листают варианты</span>
+        </div>
+        <div class="idea-pills" id="step-pills"></div>
+        <div id="var-board"></div>
+      `,
+      onEnter: function () {
+        const go = bindStepper(variants, function (v) {
+          document.getElementById("var-board").innerHTML =
+            "<div class='var-layout'>" +
+              "<div class='var-main'>" +
+                "<p class='var-kicker'>Вариант " + v.pill + "</p>" +
+                "<h2>" + v.title + "</h2>" +
+                "<span class='tag'>" + v.scheme + "</span>" +
+                "<p>" + v.text + "</p>" +
+              "</div>" +
+              "<div class='card'>" +
+                "<h3>Проверяете на</h3>" +
+                "<p style='font-size:20px;font-weight:650;margin-bottom:12px'>" + v.fn + "</p>" +
+                "<div class='facts'>" +
+                  "<div><span class='k'>Область</span><span>" + v.domain + "</span></div>" +
+                  "<div><span class='k'>Минимум</span><span>" + v.star + "</span></div>" +
+                  (v.limit ? "<div><span class='k'>Условие</span><span>" + v.limit + "</span></div>" : "") +
+                "</div>" +
+                "<div class='cmd'>python run.py --func " + v.cmd + " --seed 1</div>" +
+              "</div>" +
+            "</div>";
+        });
+        const input = document.getElementById("stream-n");
+        const out = document.getElementById("stream-out");
+        input.addEventListener("input", function () {
+          const raw = parseInt(input.value, 10);
+          if (!raw || raw < 1) { out.textContent = ""; return; }
+          const v = raw % 20 || 20;
+          out.textContent = "Вариант " + v;
+          go(v - 1);
+        });
+        go(0);
+      }
+    },
+    {
+      phase: "Битва",
+      toc: "Битва и баллы",
+      title: "Битва и баллы",
+      lead: "На защите код запускают у преподавателя и списывают аргументы, значение функции и время.",
+      html: `
+        <div class="chain">
+          <div class="node">
+            <b>Защита</b>
+            <p>Каждый студент, его функция и одна общая функция потока.</p>
+          </div>
+          <div class="arrow">→</div>
+          <div class="node">
+            <b>Полуфинал</b>
+            <p>Все работы потока. Дальше идут 5 лучших. Критерий записывают до запуска.</p>
+          </div>
+          <div class="arrow">→</div>
+          <div class="node">
+            <b>Финал</b>
+            <p>4 потока, 20 работ, одна машина. Функции со сдвигом: минимума в (0, 0) уже нет.</p>
+          </div>
+        </div>
+        <div class="score-row">
+          <div><b>6+4</b><span>Работа и ответы, как на прошлых практиках.</span></div>
+          <div><b class="plus">+2</b><span>К сроку сдана рабочая версия, результат близок к минимуму.</span></div>
+          <div><b class="minus">−3</b><span>Опоздание на 2 недели и больше.</span></div>
+          <div><b class="minus">4 нед.</b><span>Позже четырёх недель от выдачи в битву не берут. Защита остаётся.</span></div>
+        </div>
+        <p class="note">Предложение, как сравнивать: места по надёжности 0.4, точности 0.3, времени 0.2 и разбросу 0.1. Поток может заменить это на «сначала надёжность, потом точность, потом время». Записать до первого запуска. Точка за прямоугольником или вне g(x) ≤ 0 считается срывом запуска. Дату срока называет преподаватель.</p>
+      `
+    }
+  ];
+
+  let i = 0;
+  const main = document.getElementById("main");
+  const toc = document.getElementById("toc");
+  const phase = document.getElementById("phase");
+  const counter = document.getElementById("counter");
+  const bar = document.getElementById("bar");
+  const prev = document.getElementById("prev");
+  const next = document.getElementById("next");
+
+  toc.innerHTML = "<h2>Конспект</h2>" + slides.map(function (s, k) {
+    return "<button type='button' data-i='" + k + "'><span class='n'>" + (k + 1) + "</span>" + s.toc + "</button>";
+  }).join("");
+
+  function render() {
+    const s = slides[i];
+    phase.textContent = s.phase;
+    counter.textContent = (i + 1) + " / " + slides.length;
+    bar.style.width = ((i + 1) / slides.length * 100) + "%";
+    prev.disabled = i === 0;
+    next.disabled = i === slides.length - 1;
+    toc.querySelectorAll("button").forEach(function (b, k) { b.classList.toggle("active", k === i); });
+    const lead = s.lead ? "<p class='lead'>" + s.lead + "</p>" : "";
+    main.innerHTML = "<div class='slide'><h1>" + s.title + "</h1>" + lead + s.html + "</div>";
+    if (s.onEnter) s.onEnter();
+    const active = toc.querySelector("button.active");
+    if (active) active.scrollIntoView({ block: "nearest" });
+    main.scrollTop = 0;
+  }
+
+  prev.onclick = function () { if (i > 0) { i--; render(); } };
+  next.onclick = function () { if (i < slides.length - 1) { i++; render(); } };
+  toc.onclick = function (e) {
+    const b = e.target.closest("button[data-i]");
+    if (!b) return;
+    i = +b.getAttribute("data-i");
+    render();
+  };
+  document.addEventListener("keydown", function (e) {
+    if (e.target.closest("input, textarea")) return;
+    const rbNext = document.getElementById("rb-next");
+    const rbPrev = document.getElementById("rb-prev");
+    if ((e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") && rbNext) {
+      e.preventDefault();
+      if (!rbNext.disabled) { rbNext.click(); return; }
+      if (i < slides.length - 1) { i++; render(); }
+      return;
+    }
+    if ((e.key === "ArrowLeft" || e.key === "PageUp") && rbPrev) {
+      e.preventDefault();
+      if (!rbPrev.disabled) { rbPrev.click(); return; }
+      if (i > 0) { i--; render(); }
+      return;
+    }
+    if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
+      e.preventDefault();
+      if (i < slides.length - 1) { i++; render(); }
+    }
+    if (e.key === "ArrowLeft" || e.key === "PageUp") {
+      e.preventDefault();
+      if (i > 0) { i--; render(); }
+    }
+  });
+
+  const start = new URLSearchParams(location.search).get("s");
+  if (start) {
+    const n = parseInt(start, 10);
+    if (!isNaN(n)) i = Math.max(0, Math.min(slides.length - 1, n - 1));
+  }
+  render();
+})();
+</script>
+</body>
+</html>
