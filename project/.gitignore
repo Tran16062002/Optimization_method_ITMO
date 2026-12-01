@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# Черновые результаты: не учитывать
+app/results/*
+results/
+lab_out/
+
+# Официальный результат примера
+!app/results/example/
