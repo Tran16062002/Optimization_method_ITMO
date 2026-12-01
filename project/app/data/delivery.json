@@ -1,0 +1,394 @@
+{
+ "name": "Сеть доставки интернет-магазина «Последняя миля»",
+ "units": {
+  "distance": "км",
+  "demand": "посылок в день",
+  "money": "₽"
+ },
+ "city": {
+  "size_km": 20,
+  "road_factor": 1.3
+ },
+ "customers": [
+  {
+   "id": "П01",
+   "x": 2.57,
+   "y": 5.43,
+   "demand_mean": 18,
+   "demand_min": 14,
+   "demand_max": 22
+  },
+  {
+   "id": "П02",
+   "x": 6.51,
+   "y": 6.15,
+   "demand_mean": 21,
+   "demand_min": 16,
+   "demand_max": 26
+  },
+  {
+   "id": "П03",
+   "x": 3.47,
+   "y": 4.44,
+   "demand_mean": 30,
+   "demand_min": 22,
+   "demand_max": 38
+  },
+  {
+   "id": "П04",
+   "x": 3.52,
+   "y": 4.59,
+   "demand_mean": 11,
+   "demand_min": 8,
+   "demand_max": 14
+  },
+  {
+   "id": "П05",
+   "x": 5.3,
+   "y": 5.93,
+   "demand_mean": 15,
+   "demand_min": 11,
+   "demand_max": 19
+  },
+  {
+   "id": "П06",
+   "x": 3.85,
+   "y": 5.29,
+   "demand_mean": 27,
+   "demand_min": 20,
+   "demand_max": 34
+  },
+  {
+   "id": "П07",
+   "x": 2.89,
+   "y": 4.27,
+   "demand_mean": 21,
+   "demand_min": 16,
+   "demand_max": 26
+  },
+  {
+   "id": "П08",
+   "x": 3.77,
+   "y": 2.53,
+   "demand_mean": 17,
+   "demand_min": 13,
+   "demand_max": 21
+  },
+  {
+   "id": "П09",
+   "x": 14.14,
+   "y": 5.68,
+   "demand_mean": 14,
+   "demand_min": 10,
+   "demand_max": 18
+  },
+  {
+   "id": "П10",
+   "x": 14.73,
+   "y": 5.66,
+   "demand_mean": 28,
+   "demand_min": 21,
+   "demand_max": 35
+  },
+  {
+   "id": "П11",
+   "x": 18.28,
+   "y": 3.22,
+   "demand_mean": 22,
+   "demand_min": 16,
+   "demand_max": 28
+  },
+  {
+   "id": "П12",
+   "x": 12.79,
+   "y": 4.81,
+   "demand_mean": 26,
+   "demand_min": 20,
+   "demand_max": 32
+  },
+  {
+   "id": "П13",
+   "x": 12.89,
+   "y": 6.93,
+   "demand_mean": 12,
+   "demand_min": 9,
+   "demand_max": 15
+  },
+  {
+   "id": "П14",
+   "x": 17.05,
+   "y": 2.91,
+   "demand_mean": 17,
+   "demand_min": 13,
+   "demand_max": 21
+  },
+  {
+   "id": "П15",
+   "x": 16.23,
+   "y": 3.57,
+   "demand_mean": 5,
+   "demand_min": 4,
+   "demand_max": 6
+  },
+  {
+   "id": "П16",
+   "x": 15.91,
+   "y": 6.08,
+   "demand_mean": 16,
+   "demand_min": 12,
+   "demand_max": 20
+  },
+  {
+   "id": "П17",
+   "x": 14.87,
+   "y": 14.37,
+   "demand_mean": 20,
+   "demand_min": 15,
+   "demand_max": 25
+  },
+  {
+   "id": "П18",
+   "x": 17.1,
+   "y": 16.57,
+   "demand_mean": 13,
+   "demand_min": 10,
+   "demand_max": 16
+  },
+  {
+   "id": "П19",
+   "x": 15.8,
+   "y": 19.43,
+   "demand_mean": 40,
+   "demand_min": 30,
+   "demand_max": 50
+  },
+  {
+   "id": "П20",
+   "x": 19.11,
+   "y": 19.5,
+   "demand_mean": 24,
+   "demand_min": 18,
+   "demand_max": 30
+  },
+  {
+   "id": "П21",
+   "x": 17.41,
+   "y": 16.99,
+   "demand_mean": 6,
+   "demand_min": 4,
+   "demand_max": 8
+  },
+  {
+   "id": "П22",
+   "x": 16.29,
+   "y": 14.7,
+   "demand_mean": 29,
+   "demand_min": 22,
+   "demand_max": 36
+  },
+  {
+   "id": "П23",
+   "x": 14.46,
+   "y": 14.98,
+   "demand_mean": 36,
+   "demand_min": 27,
+   "demand_max": 45
+  },
+  {
+   "id": "П24",
+   "x": 16.82,
+   "y": 14.5,
+   "demand_mean": 23,
+   "demand_min": 17,
+   "demand_max": 29
+  },
+  {
+   "id": "П25",
+   "x": 2.73,
+   "y": 12.19,
+   "demand_mean": 14,
+   "demand_min": 10,
+   "demand_max": 18
+  },
+  {
+   "id": "П26",
+   "x": 1.92,
+   "y": 12.36,
+   "demand_mean": 17,
+   "demand_min": 13,
+   "demand_max": 21
+  },
+  {
+   "id": "П27",
+   "x": 6.83,
+   "y": 12.93,
+   "demand_mean": 11,
+   "demand_min": 8,
+   "demand_max": 14
+  },
+  {
+   "id": "П28",
+   "x": 2.31,
+   "y": 14.31,
+   "demand_mean": 32,
+   "demand_min": 24,
+   "demand_max": 40
+  },
+  {
+   "id": "П29",
+   "x": 1.37,
+   "y": 12.74,
+   "demand_mean": 8,
+   "demand_min": 6,
+   "demand_max": 10
+  },
+  {
+   "id": "П30",
+   "x": 3.45,
+   "y": 16.02,
+   "demand_mean": 39,
+   "demand_min": 29,
+   "demand_max": 49
+  }
+ ],
+ "warehouses": {
+  "count": 3,
+  "rent_base": 4000,
+  "rent_center_extra": 6000,
+  "rent_center": [
+   10,
+   10
+  ],
+  "rent_spread_km": 5,
+  "last_mile_cost_per_parcel_km": 6.0,
+  "penalty": 100000,
+  "forbidden_zones": [
+   {
+    "name": "Озеро",
+    "x": 10,
+    "y": 10.5,
+    "r": 2.6
+   },
+   {
+    "name": "Парк",
+    "x": 4.5,
+    "y": 9.5,
+    "r": 1.6
+   },
+   {
+    "name": "Аэропорт",
+    "x": 17,
+    "y": 10,
+    "r": 1.8
+   }
+  ]
+ },
+ "sources": [
+  {
+   "name": "РЦ «Север»",
+   "x": 8,
+   "y": 27,
+   "supply": 400
+  },
+  {
+   "name": "РЦ «Восток»",
+   "x": 28,
+   "y": 6,
+   "supply": 350
+  }
+ ],
+ "inbound_cost_per_parcel_km": 0.8,
+ "replenishment": {
+  "horizon_days": 30,
+  "order_cost": 5000,
+  "order_cost_per_km": 40,
+  "holding_cost_per_parcel_day": 3.0,
+  "parcel_value": 1500,
+  "capital_limit": 900000
+ },
+ "fleet": {
+  "capacity": 120,
+  "cost_per_km": 22,
+  "fixed_cost_per_route": 900,
+  "speed_kmh": 30,
+  "service_min": 6,
+  "failure_penalty": 1500
+ },
+ "schedule": {
+  "window": [
+   7,
+   20
+  ],
+  "open_hour": 9.5,
+  "close_hour": 20.5,
+  "driver_cost_per_hour": 600,
+  "wait_cost_per_hour_stop": 40,
+  "late_cost_per_hour": 1500,
+  "traffic": [
+   {
+    "peak": 8.5,
+    "width": 0.8,
+    "height": 0.9
+   },
+   {
+    "peak": 13.0,
+    "width": 0.7,
+    "height": 0.35
+   },
+   {
+    "peak": 18.0,
+    "width": 1.0,
+    "height": 1.1
+   }
+  ]
+ },
+ "random": {
+  "demand_distribution": "triangular",
+  "principle": "expectation",
+  "alpha_grid": [
+   0,
+   0.05,
+   0.1,
+   0.15,
+   0.2,
+   0.25
+  ],
+  "samples": 2000
+ },
+ "methods": {
+  "seed": 42,
+  "stage1": {
+   "method": "de",
+   "budget": 4000,
+   "runs": 5,
+   "compare": [
+    "gradient",
+    "nelder_mead",
+    "direct",
+    "genetic",
+    "evolution",
+    "de",
+    "annealing",
+    "tabu",
+    "pso",
+    "ants",
+    "bees",
+    "cuckoo"
+   ]
+  },
+  "stage4": {
+   "method": "sa",
+   "budget": 6000,
+   "runs": 3,
+   "compare": [
+    "sa",
+    "aco",
+    "ga",
+    "tabu"
+   ]
+  },
+  "stage5": {
+   "eps": 1.0
+  }
+ }
+}
