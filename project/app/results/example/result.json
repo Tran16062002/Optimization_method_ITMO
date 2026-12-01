@@ -1,0 +1,494 @@
+{
+ "status": "ok",
+ "total_cost_per_day": 49561.866838,
+ "cost_breakdown_per_day": {
+  "Аренда складов": 15729.178338,
+  "Подвоз из источников (ЛП)": 10587.040647,
+  "Заказ и хранение запасов": 10544.624252,
+  "Рейсы: км и постоянные затраты (E)": 8718.998442,
+  "Работа водителей по времени": 3982.025159
+ },
+ "constraints_satisfied": {
+  "1_zones": true,
+  "1_inside_city": true,
+  "2_supply": true,
+  "2_demand": true,
+  "3_capital": true,
+  "4_once": true,
+  "4_capacity": true,
+  "5_return": true
+ },
+ "stage1_location": {
+  "warehouses_km": [
+   [
+    16.505304,
+    17.219449
+   ],
+   [
+    16.936723,
+    3.71854
+   ],
+   [
+    2.980104,
+    6.614368
+   ]
+  ],
+  "assignment": {
+   "П01": 3,
+   "П02": 3,
+   "П03": 3,
+   "П04": 3,
+   "П05": 3,
+   "П06": 3,
+   "П07": 3,
+   "П08": 3,
+   "П09": 2,
+   "П10": 2,
+   "П11": 2,
+   "П12": 2,
+   "П13": 2,
+   "П14": 2,
+   "П15": 2,
+   "П16": 2,
+   "П17": 1,
+   "П18": 1,
+   "П19": 1,
+   "П20": 1,
+   "П21": 1,
+   "П22": 1,
+   "П23": 1,
+   "П24": 1,
+   "П25": 3,
+   "П26": 3,
+   "П27": 3,
+   "П28": 3,
+   "П29": 3,
+   "П30": 3
+  },
+  "criterion_F1": 43308.001392,
+  "parts": {
+   "last_mile": 17223.988954,
+   "rent": 15729.178338,
+   "inbound": 10354.8341,
+   "penalty": 0.0
+  },
+  "methods": {
+   "de": {
+    "method": "Дифференциальная эволюция",
+    "best": 43308.001392,
+    "median": 43308.001598,
+    "worst": 43310.228484,
+    "time_ms": 318.50924,
+    "nfev": 4000,
+    "iterations": 200
+   },
+   "gradient": {
+    "method": "Градиентный спуск (Армихо)",
+    "best": 43308.001392,
+    "median": 43308.001392,
+    "worst": 43310.228482,
+    "time_ms": 183.34748,
+    "nfev": 4000,
+    "iterations": 275
+   },
+   "nelder_mead": {
+    "method": "Нелдер–Мид",
+    "best": 43308.001393,
+    "median": 43308.001394,
+    "worst": 43310.228483,
+    "time_ms": 262.28714,
+    "nfev": 4000,
+    "iterations": 2545
+   },
+   "direct": {
+    "method": "Разбиение по осям (DIRECT)",
+    "best": 43308.153155,
+    "median": 43308.153155,
+    "worst": 43308.153155,
+    "time_ms": 286.76172,
+    "nfev": 3999,
+    "iterations": 87
+   },
+   "genetic": {
+    "method": "Генетический алгоритм",
+    "best": 43308.058784,
+    "median": 43310.25579,
+    "worst": 43310.282953,
+    "time_ms": 221.99304,
+    "nfev": 4000,
+    "iterations": 84
+   },
+   "evolution": {
+    "method": "Эволюционная стратегия (μ,λ)",
+    "best": 43308.001392,
+    "median": 43308.001393,
+    "worst": 43310.228482,
+    "time_ms": 186.41126,
+    "nfev": 4000,
+    "iterations": 58
+   },
+   "annealing": {
+    "method": "Имитация отжига",
+    "best": 43308.81828,
+    "median": 43312.311844,
+    "worst": 44093.989538,
+    "time_ms": 205.78606,
+    "nfev": 4000,
+    "iterations": 67
+   },
+   "tabu": {
+    "method": "Поиск с запретами",
+    "best": 43308.001392,
+    "median": 43310.228482,
+    "worst": 44813.863186,
+    "time_ms": 215.24884,
+    "nfev": 4000,
+    "iterations": 334
+   },
+   "pso": {
+    "method": "Рой частиц (PSO)",
+    "best": 43308.001393,
+    "median": 43308.001397,
+    "worst": 44813.729287,
+    "time_ms": 193.1743,
+    "nfev": 4000,
+    "iterations": 134
+   },
+   "ants": {
+    "method": "Муравьиный алгоритм (ACO_R)",
+    "best": 43308.001392,
+    "median": 43310.228482,
+    "worst": 43310.228482,
+    "time_ms": 293.90414,
+    "nfev": 4000,
+    "iterations": 398
+   },
+   "bees": {
+    "method": "Пчелиная колония (ABC)",
+    "best": 43308.372914,
+    "median": 43308.897521,
+    "worst": 43312.535326,
+    "time_ms": 231.92618,
+    "nfev": 4000,
+    "iterations": 101
+   },
+   "cuckoo": {
+    "method": "Поиск кукушки",
+    "best": 43310.41767,
+    "median": 43311.517065,
+    "worst": 43341.229854,
+    "time_ms": 184.15626,
+    "nfev": 4000,
+    "iterations": 89
+   }
+  }
+ },
+ "stage2_transport_lp": {
+  "flows": [
+   [
+    119.0,
+    0.0,
+    281.0
+   ],
+   [
+    72.0,
+    140.0,
+    0.0
+   ]
+  ],
+  "warehouse_demand": [
+   191.0,
+   140.0,
+   281.0
+  ],
+  "cost_per_day": 10587.040647,
+  "simplex_iterations": 6,
+  "shadow_prices_supply": [
+   -3.225091,
+   -0.0
+  ],
+  "linprog_check": 10587.040647
+ },
+ "stage3_replenishment": {
+  "batch_size": [
+   387.699479,
+   327.633857,
+   484.666665
+  ],
+  "batch_wilson": [
+   854.534382,
+   722.14282,
+   1068.261247
+  ],
+  "lambda": 0.231487,
+  "constraint_active": true,
+  "cost_horizon": 316338.727551,
+  "capital_used": 900000.0,
+  "capital_limit": 900000.0,
+  "newton_iterations": 5,
+  "piyavsky_check_lambda": 0.231487
+ },
+ "stage4_routes": {
+  "principle": "expectation",
+  "chosen_alpha": 0.1,
+  "expected_cost": 8718.998442,
+  "plan_cost": 8670.107296,
+  "worst_cost": 10593.189775,
+  "p_return_trip": 0.0275,
+  "routes": [
+   {
+    "warehouse": 1,
+    "stops": [
+     "П18",
+     "П21",
+     "П20",
+     "П19"
+    ],
+    "load_plan": 91.3,
+    "km": 13.084774
+   },
+   {
+    "warehouse": 1,
+    "stops": [
+     "П24",
+     "П22",
+     "П17",
+     "П23"
+    ],
+    "load_plan": 118.8,
+    "km": 11.088724
+   },
+   {
+    "warehouse": 2,
+    "stops": [
+     "П11",
+     "П14"
+    ],
+    "load_plan": 42.9,
+    "km": 4.573019
+   },
+   {
+    "warehouse": 2,
+    "stops": [
+     "П16",
+     "П10",
+     "П09",
+     "П13",
+     "П12",
+     "П15"
+    ],
+    "load_plan": 111.1,
+    "km": 16.49286
+   },
+   {
+    "warehouse": 3,
+    "stops": [
+     "П26",
+     "П29",
+     "П28",
+     "П30",
+     "П27"
+    ],
+    "load_plan": 117.7,
+    "km": 29.083981
+   },
+   {
+    "warehouse": 3,
+    "stops": [
+     "П04",
+     "П03",
+     "П08",
+     "П07",
+     "П01"
+    ],
+    "load_plan": 106.7,
+    "km": 11.171183
+   },
+   {
+    "warehouse": 3,
+    "stops": [
+     "П06",
+     "П05",
+     "П02",
+     "П25"
+    ],
+    "load_plan": 84.7,
+    "km": 22.237608
+   }
+  ],
+  "principles": [
+   {
+    "alpha": 0.0,
+    "routes": 7,
+    "km": 106.405831,
+    "plan_cost": 8640.928285,
+    "expected": 8750.209466,
+    "worst": 12116.765703,
+    "p_return_trip": 0.061
+   },
+   {
+    "alpha": 0.05,
+    "routes": 7,
+    "km": 106.405831,
+    "plan_cost": 8640.928285,
+    "expected": 8750.209466,
+    "worst": 12116.765703,
+    "p_return_trip": 0.061
+   },
+   {
+    "alpha": 0.1,
+    "routes": 7,
+    "km": 107.73215,
+    "plan_cost": 8670.107296,
+    "expected": 8718.998442,
+    "worst": 10593.189775,
+    "p_return_trip": 0.0275
+   },
+   {
+    "alpha": 0.15,
+    "routes": 7,
+    "km": 113.478081,
+    "plan_cost": 8796.517784,
+    "expected": 8796.517784,
+    "worst": 8796.517784,
+    "p_return_trip": 0.0
+   },
+   {
+    "alpha": 0.2,
+    "routes": 7,
+    "km": 114.605797,
+    "plan_cost": 8821.327524,
+    "expected": 8821.327524,
+    "worst": 8821.327524,
+    "p_return_trip": 0.0
+   },
+   {
+    "alpha": 0.25,
+    "routes": 7,
+    "km": 118.241665,
+    "plan_cost": 8901.316629,
+    "expected": 8901.316629,
+    "worst": 8901.316629,
+    "p_return_trip": 0.0
+   },
+   {
+    "alpha": "max",
+    "routes": 7,
+    "km": 118.241665,
+    "plan_cost": 8901.316629,
+    "expected": 8901.316629,
+    "worst": 8901.316629,
+    "p_return_trip": 0.0
+   }
+  ],
+  "methods": {
+   "sa": {
+    "method": "Имитация отжига",
+    "best": 8670.107296,
+    "median": 8670.107296,
+    "worst": 8670.107296,
+    "time_ms": 1206.558233
+   },
+   "aco": {
+    "method": "Муравьиный алгоритм",
+    "best": 8679.137832,
+    "median": 8693.606816,
+    "worst": 8713.841125,
+    "time_ms": 2664.406033
+   },
+   "ga": {
+    "method": "Генетический алгоритм",
+    "best": 8670.107296,
+    "median": 8670.107296,
+    "worst": 8706.421495,
+    "time_ms": 1408.010733
+   },
+   "tabu": {
+    "method": "Поиск с запретами",
+    "best": 8670.107296,
+    "median": 8670.107296,
+    "worst": 8670.107296,
+    "time_ms": 1217.8982
+   }
+  }
+ },
+ "stage5_departure": [
+  {
+   "warehouse": 1,
+   "route": 1,
+   "departure_h": 11.013108,
+   "cost": 505.02123,
+   "hours": 0.841702,
+   "return_h": 11.85481,
+   "iterations": 389,
+   "golden_section_h": 14.932548,
+   "golden_section_cost": 506.328272
+  },
+  {
+   "warehouse": 1,
+   "route": 2,
+   "departure_h": 11.013961,
+   "cost": 464.592886,
+   "hours": 0.774321,
+   "return_h": 11.788283,
+   "iterations": 1838,
+   "golden_section_h": 14.932548,
+   "golden_section_cost": 465.700559
+  },
+  {
+   "warehouse": 2,
+   "route": 1,
+   "departure_h": 11.011792,
+   "cost": 212.62274,
+   "hours": 0.354371,
+   "return_h": 11.366163,
+   "iterations": 325,
+   "golden_section_h": 14.932548,
+   "golden_section_cost": 213.079506
+  },
+  {
+   "warehouse": 2,
+   "route": 2,
+   "departure_h": 11.01433,
+   "cost": 694.049159,
+   "hours": 1.156749,
+   "return_h": 12.171078,
+   "iterations": 1124,
+   "golden_section_h": 14.932548,
+   "golden_section_cost": 695.696658
+  },
+  {
+   "warehouse": 3,
+   "route": 1,
+   "departure_h": 11.013431,
+   "cost": 889.071868,
+   "hours": 1.481786,
+   "return_h": 12.495218,
+   "iterations": 499,
+   "golden_section_h": 14.932548,
+   "golden_section_cost": 891.977101
+  },
+  {
+   "warehouse": 3,
+   "route": 2,
+   "departure_h": 11.013851,
+   "cost": 526.263015,
+   "hours": 0.877105,
+   "return_h": 11.890956,
+   "iterations": 1764,
+   "golden_section_h": 14.932548,
+   "golden_section_cost": 527.378925
+  },
+  {
+   "warehouse": 3,
+   "route": 3,
+   "departure_h": 11.013842,
+   "cost": 690.404261,
+   "hours": 1.150674,
+   "return_h": 12.164516,
+   "iterations": 460,
+   "golden_section_h": 14.932548,
+   "golden_section_cost": 692.625615
+  }
+ ]
+}

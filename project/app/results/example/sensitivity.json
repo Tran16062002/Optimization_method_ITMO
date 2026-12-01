@@ -1,0 +1,91 @@
+{
+ "capacity": [
+  {
+   "capacity": 80,
+   "routes": 9,
+   "km": 130.356739,
+   "expected": 11107.885471,
+   "worst": 14505.695309,
+   "p": 0.08,
+   "alpha": 0.1,
+   "total": 52408.996076
+  },
+  {
+   "capacity": 100,
+   "routes": 8,
+   "km": 125.995327,
+   "expected": 10492.294542,
+   "worst": 15244.065821,
+   "p": 0.277,
+   "alpha": 0.05,
+   "total": 51705.068334
+  },
+  {
+   "capacity": 120,
+   "routes": 7,
+   "km": 107.73215,
+   "expected": 8718.998442,
+   "worst": 10593.189775,
+   "p": 0.0275,
+   "alpha": 0.1,
+   "total": 49561.866838
+  },
+  {
+   "capacity": 150,
+   "routes": 5,
+   "km": 92.614164,
+   "expected": 6805.383647,
+   "worst": 9879.512872,
+   "p": 0.153,
+   "alpha": 0.05,
+   "total": 47342.049738
+  },
+  {
+   "capacity": 200,
+   "routes": 4,
+   "km": 87.904468,
+   "expected": 5730.641492,
+   "worst": 7166.621869,
+   "p": 0.1205,
+   "alpha": 0.0,
+   "total": 46171.916611
+  }
+ ],
+ "capital": [
+  {
+   "capital": 500000,
+   "lam": 0.884419,
+   "eoq_per_day": 16740.323653,
+   "active": true,
+   "total": 55757.566239
+  },
+  {
+   "capital": 700000,
+   "lam": 0.421847,
+   "eoq_per_day": 12643.088324,
+   "active": true,
+   "total": 51660.330909
+  },
+  {
+   "capital": 900000,
+   "lam": 0.231487,
+   "eoq_per_day": 10544.624252,
+   "active": true,
+   "total": 49561.866838
+  },
+  {
+   "capital": 1300000,
+   "lam": 0.079707,
+   "eoq_per_day": 8653.970636,
+   "active": true,
+   "total": 47671.213222
+  },
+  {
+   "capital": 2000000,
+   "lam": 0.0,
+   "eoq_per_day": 7934.815348,
+   "active": false,
+   "total": 46952.057934
+  }
+ ]
+}
