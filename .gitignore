@@ -1,0 +1,10 @@
+# IDE và môi trường
+.idea/
+.vscode/
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
