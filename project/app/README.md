@@ -1,49 +1,64 @@
 # Приложение OptiLab: оптимизация сети доставки
-
+ 
 Приложение решает задачу из [docs/](../docs): размещение складов, подвоз из РЦ, партии
 пополнения, рейсы с учётом случайного спроса и время выезда. Есть два интерфейса: **файловый**
 (JSON на входе, `result.json` и `log.txt` на выходе) и **графический** (веб, Streamlit).
-
+ 
 ## Установка
-
-Нужен Python 3.11 или новее.
-
+ 
+Нужен Python 3.11–3.13. Команды выполняются из каталога `app/`.
+ 
 ```bash
-cd app
-python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+python -m venv .venv
+# Windows (PowerShell): .\.venv\Scripts\Activate.ps1
+# Linux / macOS:        source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
-
+ 
+Если виртуальное окружение уже создано в корне репозитория, достаточно активировать его и
+выполнить `python -m pip install -r requirements.txt`. Вызов `python -m pip` надёжнее,
+чем `pip`: он всегда использует интерпретатор активного окружения.
+ 
 ## Запуск
-
+ 
 ```bash
-python src/cli.py solve --input data/delivery.json --output results            # полный расчёт (~2 мин)
-python src/cli.py solve --input data/delivery.json --output results --quick    # без сравнения методов (~15 с)
-python src/cli.py solve --set fleet.capacity=150 --set random.principle=guaranteed
-python src/cli.py sensitivity --output results       # чувствительность к Q и лимиту капитала
-python src/cli.py verify                             # независимые проверки решения
-streamlit run src/app.py                             # веб-интерфейс
-python -m pytest                                     # тесты (~1,5 мин)
-python src/lab.py all                                # лаборатория методов на тестовых функциях
+python src/cli.py solve --input data/delivery.json --output results/example            # полный расчёт (~2 мин)
+python src/cli.py solve --input data/delivery.json --output results/quick --quick      # без сравнения методов (~15 с)
+python src/cli.py solve --output results/q150 --set fleet.capacity=150 --set random.principle=guaranteed
+python src/cli.py sensitivity --output results/example   # чувствительность к Q и лимиту капитала
+python src/cli.py params --output results/params          # влияние параметров отжига и муравьиного алгоритма
+python src/cli.py verify                                  # независимые проверки решения
+python -m streamlit run src/app.py                        # веб-интерфейс (http://localhost:8501)
+python -m pytest -q                                       # 106 тестов (~1–1,5 мин)
+python src/lab.py all                                     # лаборатория методов, графики в lab_out/
 ```
-
+ 
+Если `--input` не указан, используется `data/delivery.json`; если не указан `--output` —
+каталог `results/`. В репозиторий сохраняется только эталонный расчёт `results/example/`
+(полный режим, `seed = 42`); остальные каталоги результатов исключены через `.gitignore`.
+ 
 Коды возврата `cli.py`: `0` — успех, `1` — проверка `verify` нашла расхождение,
 `2` — ошибка во входных данных, `3` — транспортная задача несовместна.
-
-## Выходные файлы (`--output results`)
-
-| Файл | Содержание |
-|---|---|
-| `result.json` | значения переменных всех этапов, критерии, проверки ограничений (`constraints_satisfied`), сравнение методов и принципов, число итераций, время |
-| `log.txt` | журнал расчёта: исходные данные, решения, затраты, проверка каждого ограничения («да / НЕТ»), время этапов |
-| `summary.md` | журнал и графики одним файлом |
-| `map.png`, `stage*.png`, `cost_breakdown.png` | карта сети, сравнение методов, сходимость, партии, принципы, рейсы, время выезда, структура затрат |
-
+ 
+## Выходные файлы
+ 
+| Команда | Файл | Содержание |
+|---|---|---|
+| `solve` | `result.json` | значения переменных всех этапов, критерии, проверки ограничений (`constraints_satisfied`), сравнение методов и принципов, число итераций, время |
+| `solve` | `log.txt` | журнал расчёта: исходные данные, решения, затраты, проверка каждого ограничения («да / НЕТ»), время этапов |
+| `solve` | `summary.md` | журнал и графики одним файлом |
+| `solve` | `map.png`, `stage1_methods.png`, `stage1_convergence.png`, `stage3_eoq.png`, `stage4_principles.png`, `stage4_routes.png`, `stage5_departure.png`, `cost_breakdown.png` | карта сети, сравнение методов, сходимость, партии, принципы, рейсы, время выезда, структура затрат |
+| `solve` (без `--quick`) | `stage4_convergence.png` | сходимость методов этапа 4 |
+| `sensitivity` | `sensitivity.json`, `sens_capacity.png`, `sens_capital.png` | затраты при разной вместимости машины и лимите капитала |
+| `params` | `params.json` | результаты при разных параметрах отжига и муравьиного алгоритма |
+| `verify` | — | только вывод в консоль; код возврата 0 или 1 |
+| `lab.py` | `lab_out/*.png` | графики лаборатории методов |
+ 
 ## Формат входного файла
-
+ 
 Пример — [`data/delivery.json`](data/delivery.json). Единицы: км, посылки в день, рубли, часы.
 Все поля обязательны, кроме отмеченных «необязательно».
-
+ 
 | Поле | Тип | Допустимые значения | Смысл |
 |---|---|---|---|
 | `name` | строка | необязательно | название задачи |
@@ -86,17 +101,17 @@ python src/lab.py all                                # лаборатория м
 | `methods.stage4.method` | строка | `sa`, `aco`, `ga`, `tabu` | основной метод этапа 4 |
 | `methods.stage4.compare`, `budget`, `runs` | — | как у этапа 1 | |
 | `methods.stage5.eps` | число | > 0 | точность метода ломаных, ₽ |
-
+ 
 Минимальный пример одного ПВЗ:
-
+ 
 ```json
 {"id": "П01", "x": 4.56, "y": 6.55, "demand_mean": 25, "demand_min": 19, "demand_max": 31}
 ```
-
+ 
 ## Сообщения об ошибках
-
+ 
 Программа проверяет файл целиком и выводит **все** ошибки сразу, с путём к полю. Код возврата — 2.
-
+ 
 ```
 Ошибки во входных данных:
   - customers[3]: должно быть demand_min <= demand_mean <= demand_max (сейчас 99, 23, 29)
@@ -105,25 +120,24 @@ python src/lab.py all                                # лаборатория м
   - fleet.speed_kmh: обязательное поле отсутствует
   - random.principle: допустимые значения ['guaranteed', 'mean', 'expectation'] (сейчас 'optimism')
 ```
-
+ 
 Другие сообщения:
 - `некорректный JSON (строка N, столбец M)` — синтаксическая ошибка;
 - `ожидается число` — неверный тип;
 - `должно быть >= / > / <=` — значение вне диапазона;
 - `неизвестный метод` — опечатка в названии метода.
-
 ## Структура кода
-
+ 
 ```
 src/
-  cli.py                 файловый интерфейс: solve, sensitivity, verify
+  cli.py                 файловый интерфейс: solve, sensitivity, verify, params
   app.py                 веб-интерфейс (раздел «Задача доставки» + лаборатория методов)
   lab.py                 отдельные методы курса на тестовых функциях
   optilab/
     core.py              Problem, Result, Tracker — единый интерфейс непрерывных методов
     methods/             реализации методов курса (без библиотечных оптимизаторов)
-      __init__.py        реестр: run(key, problem, max_evals, seed, **params)
-      perm.py            метаэвристики на перестановках: отжиг, муравьи, ГА, запреты
+      __init__.py        реестр непрерывных методов METHODS и run(key, problem, max_evals, seed, **params)
+      perm.py            метаэвристики на перестановках (отжиг, муравьи, ГА, запреты), реестр PERM_METHODS
       simplex.py lagrange.py piyavsky.py dp.py ...
     delivery/            модель задачи доставки
       data.py            чтение и проверка входного файла
@@ -131,10 +145,11 @@ src/
       vrp.py             split (схема Беллмана), решение CVRP, возвраты при перегрузе
       pipeline.py        пять этапов, журнал расчёта
       plots.py           графики
-tests/                   pytest: малые примеры с известным ответом, допустимость, сверка с SciPy
+tests/                   pytest, 106 тестов: test_methods.py (50), test_exact.py (33), test_delivery.py (23)
 data/                    delivery.json — пример; lagrange_variants.json — лабораторная работа
 ```
-
+ 
 Все методы курса реализованы вручную. SciPy используется только для независимой проверки:
 `linprog` — в журнале этапа 2 и в тестах, `minimize` — в тестах. SymPy применяется только
 для символьного дифференцирования в общем решателе Лагранжа.
+ 
