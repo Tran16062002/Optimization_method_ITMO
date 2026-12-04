@@ -1,0 +1,31 @@
+@startuml
+!include skin.iuml
+skinparam nodeBackgroundColor #F5F9FF
+skinparam artifactBackgroundColor #FFFDF5
+title Диаграмма развёртывания UML
+
+node "Компьютер аналитика\n<<device>>\nWindows / Linux / macOS" as pc {
+  node "Python 3.11–3.13\n<<execution environment>>\nвиртуальное окружение .venv" as py {
+    artifact "cli.py" as a_cli
+    artifact "app.py\n(Streamlit-сервер, :8501)" as a_app
+    artifact "lab.py" as a_lab
+    artifact "пакет optilab" as a_core
+    artifact "requirements.txt\nnumpy, scipy, sympy,\nmatplotlib, pandas, streamlit" as a_req
+  }
+  node "Браузер\n<<execution environment>>" as br
+  folder "app/data/\ndelivery.json" as f_in
+  folder "results/\nresult.json, log.txt,\nsummary.md, *.png" as f_out
+}
+node "GitHub\n<<server>>" as gh {
+  artifact "репозиторий OptiLab\n(app/, docs/, docs/design/)" as repo
+}
+
+br --> a_app : HTTP localhost:8501
+a_cli --> a_core : import
+a_app --> a_core : import
+a_lab --> a_core : import
+a_cli --> f_in : читает JSON
+a_cli --> f_out : пишет файлы
+a_app --> f_in : читает пример
+pc ..> gh : git clone / push (HTTPS)
+@enduml

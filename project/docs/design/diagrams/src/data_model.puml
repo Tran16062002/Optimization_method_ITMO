@@ -1,0 +1,105 @@
+@startuml
+!include skin.iuml
+hide circle
+hide methods
+set separator none
+left to right direction
+skinparam classBackgroundColor #FFFDF5
+skinparam classBorderColor #7F6000
+title Модель данных: входной файл delivery.json и выходной файл result.json
+
+package "Вход: delivery.json" {
+  class Задача {
+    name : string [необяз.]
+    inbound_cost_per_parcel_km
+  }
+  class city {
+    size_km : number > 0
+    road_factor : number [1; 3]
+  }
+  class customer {
+    id : string [уникальный]
+    x, y : number [0; size_km]
+    demand_min ≤ demand_mean ≤ demand_max ≤ capacity
+  }
+  class warehouses {
+    count : int [1; 10]
+    rent_base, rent_center_extra : number ≥ 0
+    rent_center : [x, y]
+    last_mile_cost_per_parcel_km
+    forbidden_zones[] : {name, x, y, r > 0}
+  }
+  class source {
+    name : string
+    x, y : number
+    supply > 0
+  }
+  class replenishment {
+    horizon_days : int [1; 365]
+    order_cost, order_cost_per_km
+    holding_cost_per_parcel_day, parcel_value
+    capital_limit > 0
+  }
+  class fleet {
+    capacity > 0
+    cost_per_km, fixed_cost_per_route
+    failure_penalty, speed_kmh, service_min
+  }
+  class schedule {
+    window : [start, end]
+    open_hour, close_hour, *_cost_per_hour
+    traffic[] : {peak, width, height}
+  }
+  class random {
+    demand_distribution : triangular | uniform
+    principle : guaranteed | mean | expectation
+    alpha_grid : number[]
+    samples : int [100; 200000]
+  }
+  class methods {
+    seed : int ≥ 0
+    stage1 : {method, compare[], budget, runs}
+    stage4 : {method, compare[], budget, runs}
+    stage5 : {eps > 0}
+  }
+}
+package "Выход: result.json" {
+  class Результат {
+    status : string
+    total_cost_per_day : number
+    cost_breakdown_per_day : {статья: ₽}
+    constraints_satisfied : {ограничение: bool}
+  }
+  class stage1_location {
+    warehouses_km, assignment
+    criterion_F1, parts, methods
+  }
+  class stage2_transport_lp {
+    flows, cost_per_day
+    simplex_iterations
+    shadow_prices_supply, linprog_check
+  }
+  class stage3_replenishment {
+    batch_size, batch_wilson
+    lambda, constraint_active
+  }
+  class "stage4 / stage5" as s45 {
+    рейсы, принципы, E[затраты]
+    время выезда, итерации, L
+  }
+}
+Задача *-- "1" city
+Задача *-- "2..*" customer
+Задача *-- "1" warehouses
+Задача *-- "1..*" source
+Задача *-- "1" replenishment
+Задача *-- "1" fleet
+Задача *-- "1" schedule
+Задача *-- "1" random
+Задача *-- "1" methods
+Результат *-- stage1_location
+Результат *-- stage2_transport_lp
+Результат *-- stage3_replenishment
+Результат *-- s45
+Задача ..> Результат : solve
+@enduml

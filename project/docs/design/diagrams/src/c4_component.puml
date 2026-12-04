@@ -1,0 +1,44 @@
+@startuml
+!include <C4/C4_Component>
+skinparam defaultFontName DejaVu Sans
+skinparam dpi 150
+LAYOUT_WITH_LEGEND()
+title C4. Уровень 3 — Компоненты вычислительного ядра optilab
+
+Container(cli, "Файловый интерфейс", "cli.py")
+Container(web, "Веб-интерфейс", "app.py")
+ContainerDb(input, "Входные данные", "JSON")
+
+Container_Boundary(core, "Вычислительное ядро (пакет optilab)") {
+  Component(data, "Ввод и проверка данных", "delivery/data.py", "load(), validate(): все ошибки сразу, InputError")
+  Component(model, "Модель задачи", "delivery/model.py", "Формулы (1)–(17): затраты этапов, спрос, пробки")
+  Component(pipe, "Оркестратор этапов", "delivery/pipeline.py", "solve_all(): этапы 1–5, проверки ограничений, итог")
+  Component(log, "Журнал расчёта", "pipeline.Log", "Переменные, критерии, «да / НЕТ» по ограничениям, время")
+  Component(reg, "Реестр методов", "methods/~__init~__.py, perm.PERM_METHODS", "Единый интерфейс run(key, ...) и описание параметров")
+  Component(cont, "Непрерывные методы", "methods/*.py + core.py", "DE и ещё 11 методов; Problem, Tracker, Result")
+  Component(perm, "Методы на перестановках", "methods/perm.py", "Отжиг, муравьи, ГА, запреты, полный перебор")
+  Component(vrp, "Разбиение на рейсы", "delivery/vrp.py", "split (схема Беллмана), возвраты при перегрузе")
+  Component(lp, "Симплекс-метод", "methods/simplex.py", "Двухфазный, теневые цены")
+  Component(lag, "Метод Лагранжа", "pipeline.eoq_lagrange, methods/lagrange.py", "Q(λ) + Ньютон; общий решатель SymPy")
+  Component(piy, "Метод ломаных", "methods/piyavsky.py", "Глобальный минимум 1D с точностью ε")
+  Component(viz, "Визуализация", "delivery/plots.py, plots.py", "Карта сети, сходимость, затраты")
+}
+
+Rel(cli, data, "load(path)")
+Rel(web, data, "validate(dict)")
+Rel(data, input, "Читает", "JSON")
+Rel(cli, pipe, "solve_all(data)")
+Rel(web, pipe, "solve_all(data, quick)")
+Rel(pipe, model, "Функции цели и ограничения")
+Rel(pipe, reg, "Этапы 1 и 4: метод по ключу")
+Rel(reg, cont, "run(key, problem, max_evals, seed)")
+Rel(reg, perm, "PERM_METHODS[key]")
+Rel(pipe, vrp, "Этап 4: solve(), recourse()")
+Rel(vrp, perm, "Стоимость перестановки через split")
+Rel(pipe, lp, "Этап 2: simplex(c, A, senses, b)")
+Rel(pipe, lag, "Этап 3: eoq_lagrange()")
+Rel(pipe, piy, "Этап 5 и проверка этапа 3")
+Rel(pipe, log, "Записи по этапам")
+Rel(cli, viz, "Графики в results/")
+Rel(web, viz, "Графики на вкладках")
+@enduml

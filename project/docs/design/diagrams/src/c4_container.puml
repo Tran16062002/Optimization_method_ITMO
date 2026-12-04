@@ -1,0 +1,30 @@
+@startuml
+!include <C4/C4_Container>
+skinparam defaultFontName DejaVu Sans
+skinparam dpi 150
+LAYOUT_WITH_LEGEND()
+title C4. Уровень 2 — Контейнеры OptiLab
+
+Person(analyst, "Аналитик логистики")
+Person(teacher, "Преподаватель")
+
+System_Boundary(sys, "OptiLab (локальное Python-приложение)") {
+  Container(cli, "Файловый интерфейс", "Python 3.11+, argparse (src/cli.py)", "Команды solve, verify, sensitivity, params; коды возврата 0–3")
+  Container(web, "Веб-интерфейс", "Streamlit (src/app.py)", "Загрузка JSON, параметры, вкладки этапов, графики, скачивание result.json / log.txt")
+  Container(lab, "Лаборатория методов", "Python (src/lab.py) + страницы Streamlit", "Отдельные методы курса на тестовых функциях")
+  Container(core, "Вычислительное ядро", "Python-пакет optilab, NumPy", "Модель задачи, оркестратор этапов, методы оптимизации, журнал, графики")
+  ContainerDb(input, "Входные данные", "Файлы JSON (app/data/)", "delivery.json — задача, lagrange_variants.json — варианты лабораторной")
+  ContainerDb(results, "Каталог результатов", "Файлы JSON, TXT, MD, PNG (results/)", "result.json, log.txt, summary.md, графики")
+}
+
+Rel(analyst, cli, "Запускает команды", "терминал")
+Rel(analyst, web, "Работает с задачей", "браузер, HTTP :8501")
+Rel(teacher, lab, "Изучает методы", "терминал / браузер")
+Rel(cli, input, "Читает входной файл", "JSON")
+Rel(web, input, "Читает пример или загруженный файл", "JSON")
+Rel(cli, core, "solve_all(data), validate(data)", "вызов Python")
+Rel(web, core, "solve_all(data, quick)", "вызов Python")
+Rel(lab, core, "methods.run(key, problem, ...)", "вызов Python")
+Rel(cli, results, "Пишет результаты и журнал", "JSON / TXT / MD / PNG")
+Rel(web, results, "Отдаёт файлы на скачивание", "JSON / TXT")
+@enduml

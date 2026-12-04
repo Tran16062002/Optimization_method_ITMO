@@ -1,0 +1,136 @@
+@startuml
+!include skin.iuml
+skinparam classBackgroundColor #F7FBF4
+skinparam classBorderColor #38761D
+skinparam packageBackgroundColor #FCFCFC
+title Диаграмма классов UML: модель предметной области и интерфейс методов
+
+package "optilab.core" {
+  class Problem {
+    + f : Callable[[ndarray], float]
+    + bounds : ndarray (d × 2)
+    + name : str
+    + dim() : int
+    + clip(x) : ndarray
+    + reflect(x) : ndarray
+    + random(rng, n) : ndarray
+  }
+  class Tracker {
+    + max_evals : int
+    + nfev : int
+    + best_x : ndarray
+    + best_f : float
+    + exhausted() : bool
+    + __call__(x) : float
+  }
+  class Result {
+    + method : str
+    + x : ndarray
+    + f : float
+    + nfev : int
+    + nit : int
+    + time : float
+    + history_f : list[float]
+  }
+}
+
+package "optilab.methods" {
+  interface ContinuousOptimizer <<interface>> {
+    + solve(problem : Problem, max_evals : int, seed : int, **params) : Result
+  }
+  interface PermutationOptimizer <<interface>> {
+    + solve(cost : Callable, n : int, max_evals : int, seed : int, **params) : PermResult
+  }
+  class MethodRegistry {
+    + METHODS : dict[key, spec]
+    + PERM_METHODS : dict[key, (name, func)]
+    + run(key, problem, max_evals, seed, **params) : Result
+    + defaults(key) : dict
+  }
+  class DifferentialEvolution
+  class "Ещё 11 методов\n(ГА, PSO, отжиг, ...)" as OtherCont
+  class AnnealingPerm
+  class AntColonyPerm
+  class "ГА, запреты, перебор" as OtherPerm
+  class PermResult {
+    + perm : ndarray
+    + cost : float
+    + nfev : int
+    + nit : int
+    + time : float
+  }
+  class Simplex {
+    + simplex(c, A, senses, b) : SimplexResult
+  }
+  class SimplexResult {
+    + status : optimal | infeasible | unbounded
+    + x : ndarray
+    + f : float
+    + iterations : int
+    + duals : ndarray
+  }
+  class Piyavsky {
+    + piyavsky(f, a, b, eps, L) : PiyavskyResult
+  }
+  class PiyavskyResult {
+    + x : float
+    + f : float
+    + lower_bound : float
+    + L : float
+    + nfev : int
+  }
+}
+
+package "optilab.delivery" {
+  class InputError {
+    + errors : list[str]
+  }
+  class Model {
+    + C, mu, qmin, qmax : ndarray
+    + S, a : ndarray
+    + stage1_problem() : Problem
+    + transport_lp(P, b)
+    + eoq_params(P, X)
+    + demand(principle, alpha) : ndarray
+    + sample_demand(n, rng) : ndarray
+    + departure_cost(length, stops, t) : float
+  }
+  class Pipeline <<module pipeline.py>> {
+    + solve_all(data, quick) : dict
+    + stage1() … stage5()
+    + eoq_lagrange(D, K, h, p, B)
+  }
+  class Log {
+    + __call__(line)
+    + text() : str
+  }
+  class VRP <<module vrp.py>> {
+    + split(perm, D, q, Q, c_km, F)
+    + solve(D, q, Q, c_km, F, method, budget, seed)
+    + recourse(routes, D, Q, samples, c_km, penalty)
+  }
+}
+
+ContinuousOptimizer <|.. DifferentialEvolution
+ContinuousOptimizer <|.. OtherCont
+PermutationOptimizer <|.. AnnealingPerm
+PermutationOptimizer <|.. AntColonyPerm
+PermutationOptimizer <|.. OtherPerm
+MethodRegistry o-- "12" ContinuousOptimizer
+MethodRegistry o-- "4" PermutationOptimizer
+ContinuousOptimizer ..> Problem : использует
+ContinuousOptimizer ..> Tracker : считает вычисления
+ContinuousOptimizer ..> Result : возвращает
+PermutationOptimizer ..> PermResult : возвращает
+Simplex ..> SimplexResult
+Piyavsky ..> PiyavskyResult
+Pipeline --> Model : строит
+Pipeline *-- Log
+Pipeline --> MethodRegistry : этапы 1, 4
+Pipeline --> Simplex : этап 2
+Pipeline --> Piyavsky : этапы 3, 5
+Pipeline --> VRP : этап 4
+VRP --> PermutationOptimizer
+Model ..> Problem : создаёт F1
+InputError <.. Pipeline : данные уже проверены
+@enduml

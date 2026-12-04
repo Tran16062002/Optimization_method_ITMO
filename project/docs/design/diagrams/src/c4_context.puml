@@ -1,0 +1,24 @@
+@startuml
+!include <C4/C4_Context>
+skinparam defaultFontName DejaVu Sans
+skinparam dpi 150
+LAYOUT_WITH_LEGEND()
+title C4. Уровень 1 — Контекст системы OptiLab
+
+Person(analyst, "Аналитик логистики", "Готовит входной файл, запускает расчёт, анализирует и проверяет решение")
+Person(manager, "Руководитель службы доставки", "Задаёт лимиты, утверждает план сети по отчёту")
+Person(teacher, "Преподаватель / проверяющий", "Запускает пример и тесты, изучает методы в лаборатории")
+
+System(optilab, "OptiLab", "Решатель задачи сети доставки: 5 этапов, 5 методов курса, сравнение методов, журнал и отчёты")
+
+System_Ext(erp, "Учётная система магазина", "Источник данных: ПВЗ, статистика спроса, тарифы (выгрузка CSV/таблицы)")
+System_Ext(fs, "Файловая система пользователя", "Входные JSON-файлы и каталог результатов")
+System_Ext(git, "Репозиторий GitHub", "Код, документация курса «Методы оптимизации» и ПроИС")
+
+Rel(analyst, optilab, "Запускает solve / verify / sensitivity, работает в веб-интерфейсе", "CLI, браузер (HTTP localhost)")
+Rel(erp, analyst, "Выгрузка ПВЗ и спроса", "CSV")
+Rel(optilab, fs, "Читает delivery.json, пишет result.json, log.txt, summary.md, PNG", "файлы JSON / TXT / MD / PNG")
+Rel(manager, fs, "Читает summary.md и графики", "файл MD")
+Rel(teacher, optilab, "Запускает pytest и лабораторию методов", "CLI, браузер")
+Rel(teacher, git, "Клонирует репозиторий", "git / HTTPS")
+@enduml

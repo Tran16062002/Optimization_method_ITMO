@@ -1,0 +1,63 @@
+@startuml
+!include skin.iuml
+skinparam sequenceParticipantBackgroundColor #DDEBF7
+autonumber
+title Диаграмма последовательности: полный сценарий «solve»
+
+actor "Аналитик" as U
+participant "cli.py" as CLI
+participant "data\n(load, validate)" as D
+participant "pipeline\n(solve_all)" as P
+participant "Реестр\nметодов" as R
+participant "Симплекс" as LP
+participant "Метод\nЛагранжа" as LG
+participant "vrp + методы\nна перестановках" as V
+participant "Метод\nломаных" as PI
+participant "Log" as L
+database "results/" as OUT
+
+U -> CLI : solve ~--input delivery.json ~--output results [~--quick] [~--set k=v]
+CLI -> D : load(path)
+D -> D : validate(data)
+alt найдены ошибки
+  D --> CLI : InputError(errors)
+  CLI --> U : список всех ошибок с путями к полям, код 2
+else данные корректны
+  D --> CLI : data
+  CLI -> P : solve_all(data, quick)
+  P -> R : run("de", stage1_problem, budget, seed)
+  R --> P : Result (склады, закрепление ПВЗ)
+  opt полный режим
+    P -> R : run(ещё 11 методов) — сравнение при том же бюджете
+  end
+  P -> L : этап 1: переменные, F1, проверки
+  P -> LP : simplex(c, A, senses, b)
+  alt ЛП несовместна
+    LP --> P : status = infeasible
+    P --> CLI : ok = False, журнал
+    CLI --> U : сообщение о несовместности, код 3
+  else оптимум найден
+    LP --> P : x, теневые цены
+    P -> L : этап 2
+    P -> LG : eoq_lagrange(D, K, h, p, B)
+    LG --> P : Q, λ*
+    P -> PI : проверка: max φ(λ)
+    P -> L : этап 3
+    loop планы α ∈ {0 … 0,25} и q^max, склады
+      P -> V : solve(D, q, Q, method="sa", budget, seed)
+      V --> P : рейсы (split по Беллману)
+      P -> V : recourse(рейсы, 2 000 сценариев)
+      V --> P : E[затраты возвратов]
+    end
+    P -> L : этап 4: выбранный план, сравнение принципов
+    loop каждый рейс
+      P -> PI : piyavsky(F5, 7, 20, eps)
+      PI --> P : время выезда t*
+    end
+    P -> L : этап 5, итог, «Все ограничения выполнены»
+    P --> CLI : stages, total, checks
+    CLI -> OUT : result.json, log.txt, summary.md, PNG
+    CLI --> U : итог затрат и время расчёта, код 0
+  end
+end
+@enduml
