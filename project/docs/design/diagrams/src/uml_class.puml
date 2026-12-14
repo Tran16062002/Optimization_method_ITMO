@@ -34,6 +34,25 @@ package "optilab.core" {
   }
 }
 
+package "optilab.solver" {
+  class Solver <<module solver.py>> {
+    + REGISTRY : dict[TaskType, dict[key, adapter]]
+    + solve(method, task, seed, **params) : Solution
+    + methods_for(task_type) : list[str]
+  }
+  class Solution {
+    + method : str
+    + x
+    + f : float
+    + iterations : int
+    + evaluations : int
+    + time : float
+    + status : str
+    + raw
+  }
+  class "ContinuousTask | LPTask | SeparableTask\nPermutationTask | ScalarTask" as Task
+}
+
 package "optilab.methods" {
   interface ContinuousOptimizer <<interface>> {
     + solve(problem : Problem, max_evals : int, seed : int, **params) : Result
@@ -98,14 +117,13 @@ package "optilab.delivery" {
   class Pipeline <<module pipeline.py>> {
     + solve_all(data, quick) : dict
     + stage1() … stage5()
-    + eoq_lagrange(D, K, h, p, B)
   }
   class Log {
     + __call__(line)
     + text() : str
   }
   class VRP <<module vrp.py>> {
-    + split(perm, D, q, Q, c_km, F)
+    + make_cost(D, q, Q, c_km, F)
     + solve(D, q, Q, c_km, F, method, budget, seed)
     + recourse(routes, D, Q, samples, c_km, penalty)
   }
@@ -126,11 +144,15 @@ Simplex ..> SimplexResult
 Piyavsky ..> PiyavskyResult
 Pipeline --> Model : строит
 Pipeline *-- Log
-Pipeline --> MethodRegistry : этапы 1, 4
-Pipeline --> Simplex : этап 2
-Pipeline --> Piyavsky : этапы 3, 5
+Pipeline --> Solver : этапы 1–5
 Pipeline --> VRP : этап 4
-VRP --> PermutationOptimizer
+VRP --> Solver : PermutationTask
+Solver ..> Task : принимает
+Solver ..> Solution : возвращает
+Solver --> MethodRegistry : ContinuousTask
+Solver --> PermutationOptimizer : PermutationTask
+Solver --> Simplex : LPTask
+Solver --> Piyavsky : ScalarTask
 Model ..> Problem : создаёт F1
 InputError <.. Pipeline : данные уже проверены
 @enduml

@@ -104,7 +104,7 @@
 | ID | Требование | Приор. | Проверка |
 |---|---|---|---|
 | FR-01 | Система принимает задачу одним файлом JSON формата раздела 8.2 (`--input`) и через загрузку файла в веб-интерфейсе | M | `test_pipeline_feasible`; ручной сценарий UI |
-| FR-02 | Перед расчётом система проверяет все поля: типы, диапазоны, уникальность `id`, согласованность (`demand_min ≤ demand_mean ≤ demand_max`, спрос ПВЗ ≤ вместимости фургона, мощность РЦ ≥ среднего спроса, склады не в запретных зонах) | M | `test_validation_messages` |
+| FR-02 | Перед расчётом система проверяет все поля: типы, диапазоны, уникальность `id`, согласованность (`demand_min ≤ demand_mean ≤ demand_max`, спрос ПВЗ ≤ вместимости фургона, мощность РЦ ≥ среднего спроса) | M | `test_validation_messages` |
 | FR-03 | При ошибках система выводит **все** найденные ошибки сразу, у каждой — путь к полю (`customers[7].demand_max`) и понятный текст; расчёт не запускается, код возврата 2 | M | `test_validation_messages`, `test_bad_json`; сценарий E-02 |
 | FR-04 | Отдельные параметры можно переопределить без правки файла: `--set path=value` | S | ручной тест CLI |
 
@@ -113,7 +113,7 @@
 | ID | Требование | Приор. | Проверка |
 |---|---|---|---|
 | FR-05 | Для этапов 1 и 4 метод выбирается по ключу из реестра (`methods.stage1.method`, `methods.stage4.method`); неизвестный ключ — ошибка ввода | M | `test_validation_messages` |
-| FR-06 | Все непрерывные методы имеют единый интерфейс `method(problem, max_evals, seed, **params) -> Result`, методы на перестановках — `method(cost, n, max_evals, seed, **params) -> PermResult` | M | `test_budget_bounds_and_reproducibility`, `test_cvrp_metaheuristics_reach_optimum` |
+| FR-06 | Все методы вызываются через единый интерфейс `solver.solve(method, task, seed, **params) -> Solution` (x, f, итерации, вычисления, время, статус). Тип задачи (`ContinuousTask`, `LPTask`, `SeparableTask`, `PermutationTask`, `ScalarTask`) определяет допустимые методы; неподходящий метод — понятная ошибка. Внутри непрерывные методы имеют сигнатуру `method(problem, max_evals, seed, **params) -> Result`, методы на перестановках — `method(cost, n, max_evals, seed, **params) -> PermResult` | M | `test_unified_solver_interface`, `test_budget_bounds_and_reproducibility`, `test_cvrp_metaheuristics_reach_optimum` |
 | FR-07 | Методы сравниваются при одинаковом бюджете вычислений целевой функции; выводятся лучшее, медиана, худшее значение, число итераций, вычислений и время | M | `test_budget_bounds_and_reproducibility`; раздел «Сравнение методов» журнала |
 | FR-08 | Параметры методов (бюджет, число запусков, ε метода ломаных, параметры отжига и др.) задаются во входном файле и в веб-интерфейсе; значения по умолчанию берутся из реестра | M | ручной тест UI; `params` CLI |
 | FR-09 | Есть режим быстрого расчёта `--quick` (без сравнения методов и с уменьшенным числом сценариев) | S | NFR-01 |
@@ -149,8 +149,8 @@
 | NFR-03 | Точность: этап 2 совпадает с `scipy.optimize.linprog` с относительной погрешностью ≤ 1e-6; разрыв двойственности этапа 3 ≤ 1e-6; гарантия метода ломаных f(x*) − f* ≤ ε | M | `test_simplex_random_vs_scipy`, журнал этапа 3 (разрыв 0,0), `test_piyavsky_fixed_L_guarantee` |
 | NFR-04 | Воспроизводимость: при одном `seed` и одной версии зависимостей результат совпадает до 1e-9 | M | `test_reproducible_with_seed` |
 | NFR-05 | Надёжность: при любом некорректном вводе система не завершается трассировкой Python; выдаётся сообщение и код возврата из раздела 8.3 | M | `test_bad_json`, `test_validation_messages`, сценарии E-01…E-06 |
-| NFR-06 | Сопровождаемость: новый метод подключается добавлением одной записи в реестр без изменения конвейера; методы не импортируют модуль `delivery` | M | ревью кода, `test_operators` |
-| NFR-07 | Тестируемость: ≥ 100 автотестов, полный прогон ≤ 3 мин | M | измерено: 106 тестов, 73 с |
+| NFR-06 | Сопровождаемость: новый метод подключается добавлением одной записи в реестр (`solver.REGISTRY`, для непрерывных методов — `methods/__init__.py`) без изменения конвейера; методы не импортируют модуль `delivery` | M | ревью кода, `test_unified_solver_interface` |
+| NFR-07 | Тестируемость: ≥ 100 автотестов, полный прогон ≤ 3 мин | M | измерено: 107 тестов, ≈ 75 с |
 | NFR-08 | Переносимость: Python 3.11–3.13, Windows / Linux / macOS, установка `pip install -r requirements.txt` | M | запуск на Linux и Windows |
 | NFR-09 | Удобство: сообщения об ошибках на русском, с путём к полю и допустимым диапазоном; пример входного файла поставляется с системой | M | ручной тест |
 | NFR-10 | Безопасность: веб-сервер доступен только с `localhost`; входной файл разбирается как данные JSON, код из него не выполняется | S | ручной тест: доступ с другого компьютера, файл с посторонними полями |
@@ -175,7 +175,7 @@
 
   F = аренда(P) + подвоз(X) + (заказ + хранение)(Q) / T + E[пробег и возвраты(R, ξ)] + пробки(t),
 
-при ограничениях: склады в городе и вне запретных зон; мощности РЦ и спрос складов
+при ограничениях: склады в городе (запретные зоны — мягкое ограничение, штраф в F1); мощности РЦ и спрос складов
 (транспортная задача); капитал в запасах ≤ B; загрузка фургона ≤ Q; выезд в окне
 [7; 20] ч; спрос ξ ПВЗ — случайная величина (треугольное распределение).
 
@@ -196,12 +196,12 @@
 
 | Этап | Подзадача и её свойства | Метод (основной / сравнение) | Компонент (модуль) | Требования |
 |---|---|---|---|---|
-| 1 | размещение складов: 6 непрерывных переменных, негладкая, многоэкстремальная | дифференциальная эволюция / ещё 11 методов (ГА, PSO, отжиг, ...) | `delivery/model.py: stage1_problem`, `methods/*`, реестр `methods/__init__.py` | FR-05…07, FR-10 |
+| 1 | размещение складов: 6 непрерывных переменных, негладкая, многоэкстремальная | дифференциальная эволюция / ещё 11 методов (ГА, PSO, отжиг, ...) | `delivery/model.py: stage1_problem`, `solver.py`, `methods/*`, реестр `methods/__init__.py` | FR-05…07, FR-10 |
 | 2 | подвоз из РЦ: линейная транспортная задача | двухфазный симплекс-метод (Бленд); проверка linprog | `methods/simplex.py`, `model.transport_lp` | FR-11, NFR-03 |
-| 3 | партии пополнения: гладкая выпуклая, одно ограничение-неравенство | множители Лагранжа, Q(λ) = √(2KD/(h+λp)), Ньютон; проверка методом ломаных по φ(λ) | `pipeline.eoq_lagrange`, `methods/lagrange.py`, `methods/piyavsky.py` | FR-12 |
-| 4 | рейсы: комбинаторная CVRP со случайным спросом | имитация отжига (основной) / муравьи, ГА, запреты; split по Беллману; принцип ожидания на 2000 сценариях | `methods/perm.py`, `delivery/vrp.py` | FR-13 |
+| 3 | партии пополнения: гладкая выпуклая, одно ограничение-неравенство | множители Лагранжа, Q(λ) = √(2KD/(h+λp)), Ньютон; проверка методом ломаных по φ(λ) | `methods/lagrange_separable.py` (через `solver.py`), проверка — `methods/lagrange.py`, `methods/piyavsky.py` | FR-12 |
+| 4 | рейсы: комбинаторная CVRP со случайным спросом | имитация отжига (основной) / муравьи, ГА, запреты; split по Беллману; принцип ожидания на 2000 сценариях | `methods/perm.py`, `methods/dp.py` (split), `delivery/vrp.py` | FR-13 |
 | 5 | время выезда: 1D, многоэкстремальная, липшицевая | метод ломаных (Пиявского) | `methods/piyavsky.py`, `model.departure_cost` | FR-14 |
-| — | оркестрация, проверки, журнал | — | `delivery/pipeline.py: solve_all, Log` | FR-16, FR-17 |
+| — | оркестрация, проверки, журнал | — | `delivery/pipeline.py: solve_all, Log`; вызов методов — `solver.solve` | FR-16, FR-17 |
 
 ---
 
@@ -311,7 +311,7 @@
 
 Слои: ввод и проверка → оркестратор этапов → модель задачи и методы. Методы
 (`methods/*`) не знают о задаче доставки: модель передаёт им функцию цели и бюджет через
-единый интерфейс, что выполняет NFR-06.
+единый интерфейс `solver.solve(method, task, seed)`, что выполняет FR-06 и NFR-06.
 
 ---
 
@@ -336,7 +336,7 @@ UML — *какие типы* в ней есть, *где* она работае
 на складе, объезжает ПВЗ и ограничен вместимостью машины. В коде эти понятия хранятся как
 разделы `delivery.json` и `result.json` (рис. 12).
 
-Пакет «Решатель» строит план. Ключевое решение — два интерфейса `ContinuousOptimizer` и `PermutationOptimizer`. В
+Пакет «Решатель» строит план. Ключевое решение — единый интерфейс `Solver.solve(method, task, seed)`: конвейер вызывает через него все методы (непрерывные, на перестановках, симплекс, Лагранж, метод ломаных) и получает одинаковый `Solution`. Внутри для метаэвристик действуют два интерфейса `ContinuousOptimizer` и `PermutationOptimizer`. В
 Python они реализованы соглашением о сигнатуре функции, а `MethodRegistry`
 (`METHODS`, `PERM_METHODS`) связывает ключ из входного файла с реализацией. `Tracker`
 оборачивает функцию цели и прекращает расчёт по исчерпании бюджета, благодаря чему
@@ -450,7 +450,9 @@ Python они реализованы соглашением о сигнатур�
 
 Функции ядра (для встраивания): `data.load(path) -> dict`, `data.validate(dict)` (бросает
 `InputError(errors: list[str])`), `pipeline.solve_all(data, quick=False) -> dict`,
-`methods.run(key, problem, max_evals, seed, **params) -> Result`.
+`solver.solve(method, task, seed=None, **params) -> Solution` — единый вызов любого метода,
+`methods.run(key, problem, max_evals, seed, **params) -> Result` — непрерывные методы.
+Недопустимый вход для проверки — `python src/cli.py solve --input data/invalid_example.json` (код 2).
 
 ### 8.4. Макеты экранов
 
@@ -478,13 +480,13 @@ Python они реализованы соглашением о сигнатур�
 |---|---|---|---|
 | Модульные: методы | сходимость, бюджет, воспроизводимость, гарантия точности | `test_methods.py` (50 тестов: `test_sphere_converges`, `test_budget_bounds_and_reproducibility`, `test_piyavsky_fixed_L_guarantee`, ...) | FR-06, FR-07, FR-14, NFR-03 |
 | Модульные: точные методы | совпадение с эталоном и ручным счётом | `test_exact.py` (33 теста: `test_simplex_random_vs_scipy`, `test_simplex_duals`, `test_lagrange_variants_match_slsqp`, `test_held_karp_vs_brute_force`, ...) | FR-11, FR-12, FR-19, NFR-03 |
-| Модульные: модель | формулы, пример по ручному расчёту | `test_delivery.py` (23 теста: `test_model_formulas`, `test_transport_example_by_hand`, `test_eoq_example_by_hand`, `test_split_small_by_hand`) | FR-10…13 |
+| Модульные: модель | формулы, пример по ручному расчёту | `test_delivery.py` (24 теста: `test_model_formulas`, `test_transport_example_by_hand`, `test_eoq_example_by_hand`, `test_split_small_by_hand`, `test_unified_solver_interface`) | FR-06, FR-10…13 |
 | Интеграционные | конвейер целиком, ограничения, seed | `test_pipeline_feasible`, `test_reproducible_with_seed` | FR-15…17, NFR-04 |
 | Негативные | ошибки ввода | `test_validation_messages`, `test_bad_json` | FR-02, FR-03, NFR-05 |
 | Системные (ручные) | CLI, веб-интерфейс, экспорт, сценарии E-01…E-08 | чек-лист раздела 9.4 | FR-01, FR-18, FR-21 |
 | Производительность | время расчёта и тестов | замер `time` | NFR-01, NFR-07 |
 
-Запуск: `cd app && python -m pytest` — 106 тестов, ≈ 73 с.
+Запуск: `cd app && python -m pytest` — 107 тестов, ≈ 75 с.
 
 ### 9.2. Риски
 
@@ -513,7 +515,7 @@ Python они реализованы соглашением о сигнатур�
 
 ### 9.4. Критерии приёмки
 
-1. `python -m pytest` — все 106 тестов проходят (NFR-07).
+1. `python -m pytest` — все 107 тестов проходят (NFR-07).
 2. `solve` на `app/data/delivery.json` завершается с кодом 0, итог 49 561,87 ₽/день при
    `seed = 42`, в журнале все ограничения «да» (FR-10…17).
 3. Быстрый расчёт ≤ 30 с, полный ≤ 5 мин (NFR-01).
@@ -562,13 +564,13 @@ Python они реализованы соглашением о сигнатур�
 | FR-02, FR-03 | проверка исходных данных | `data.validate`, `InputError` | `test_validation_messages`, `test_bad_json` |
 | FR-04 | ввод исходных данных | `cli.py --set` | ручной |
 | FR-05, FR-08 | выбор метода этапов 1, 4 | `MethodRegistry` | `test_validation_messages` |
-| FR-06 | все методы | `ContinuousOptimizer`, `PermutationOptimizer`, `Tracker` | `test_budget_bounds_and_reproducibility` |
+| FR-06 | все методы | `solver.solve`, `ContinuousOptimizer`, `PermutationOptimizer`, `Tracker` | `test_unified_solver_interface`, `test_budget_bounds_and_reproducibility` |
 | FR-07 | сравнение методов | `optilab/benchmark.py`, `pipeline.stage1/stage4` | `test_budget_bounds_and_reproducibility` |
 | FR-09 | весь конвейер | `solve_all(quick=True)` | замер NFR-01 |
 | FR-10 | этап 1 — размещение | `model.stage1_problem`, DE | `test_model_formulas` |
 | FR-11 | этап 2 — транспортная ЛП | `methods/simplex.py` | `test_transport_example_by_hand`, `test_simplex_random_vs_scipy`, `test_simplex_duals` |
-| FR-12 | этап 3 — Лагранж | `pipeline.eoq_lagrange`, `piyavsky` | `test_eoq_example_by_hand`, `test_eoq_matches_kkt_numerically` |
-| FR-13 | этап 4 — рейсы, сценарии | `vrp.split`, `vrp.solve`, `vrp.recourse`, `perm.*` | `test_split_small_by_hand`, `test_cvrp_exact_vs_brute_force`, `test_recourse` |
+| FR-12 | этап 3 — Лагранж | `methods/lagrange_separable.eoq_lagrange`, `piyavsky` | `test_eoq_example_by_hand`, `test_eoq_matches_kkt_numerically` |
+| FR-13 | этап 4 — рейсы, сценарии | `methods/dp.split`, `vrp.solve`, `vrp.recourse`, `perm.*` | `test_split_small_by_hand`, `test_cvrp_exact_vs_brute_force`, `test_recourse` |
 | FR-14 | этап 5 — время выезда | `methods/piyavsky.py` | `test_piyavsky_fixed_L_guarantee`, `test_piyavsky_adaptive` |
 | FR-15 | все этапы (seed) | `methods.seed`, `Tracker` | `test_reproducible_with_seed` |
 | FR-16, FR-17 | проверка ограничений, итог | `pipeline.Log`, `solve_all` | `test_pipeline_feasible` |
@@ -578,7 +580,7 @@ Python они реализованы соглашением о сигнатур�
 | FR-21 | вывод результатов | `delivery/plots.py`, `plots.py` | ручной |
 | NFR-03 | этапы 2, 3, 5 | `simplex`, `eoq_lagrange`, `piyavsky` | `test_simplex_random_vs_scipy`, `test_piyavsky_fixed_L_guarantee` |
 | NFR-05 | проверка исходных данных | `data.validate`, `cli.py` | `test_bad_json`, E-01…E-08 |
-| NFR-06 | все методы | реестр `methods/__init__.py` | ревью |
+| NFR-06 | все методы | `solver.REGISTRY`, реестр `methods/__init__.py` | ревью, `test_unified_solver_interface` |
 | NFR-10 | ввод исходных данных | `data.load` (json), `app.py` (localhost) | ручной тест |
 
 ---
