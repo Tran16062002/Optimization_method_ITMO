@@ -13,6 +13,8 @@ from __future__ import annotations
 from itertools import product
 from math import inf
 
+import numpy as np
+
 
 def allocate_resource(income, resource: int, full: bool = True):
     """income[k][u] — доход проекта k при выделении u единиц (u = 0..resource).
@@ -80,3 +82,50 @@ def brute_force(income, resource, full=True):
         elif abs(v - best) <= 1e-12:
             plans.append(plan)
     return best, plans
+
+
+# ------------------------------------------------------------------ split (CVRP)
+# Разбиение перестановки клиентов на рейсы с ограничением вместимости — задача о
+# кратчайшем пути в ациклическом графе, схема Беллмана:
+#   V(0) = 0,
+#   V(k) = min_{i < k, q_{p_{i+1}} + ... + q_{p_k} <= Q}  V(i) + F + c_km * длина(p_{i+1..k}).
+
+
+def split(perm, D, q, Q, c_km, F):
+    """Оптимальное разбиение перестановки на рейсы. D — матрица расстояний с депо в 0,
+    клиенты 1..n; perm — номера клиентов 0..n-1. Возвращает (стоимость, рейсы, длина км)."""
+    p = np.asarray(perm) + 1
+    n = len(p)
+    V = np.full(n + 1, np.inf)
+    V[0] = 0.0
+    prev = np.zeros(n + 1, dtype=int)
+    for i in range(n):
+        if not np.isfinite(V[i]):
+            continue
+        load, inner = 0.0, 0.0
+        for k in range(i, n):
+            load += q[p[k] - 1]
+            if load > Q + 1e-9:
+                break
+            if k > i:
+                inner += D[p[k - 1], p[k]]
+            closed = D[0, p[i]] + inner + D[p[k], 0]       # длина рейса p_{i+1..k}
+            cost = V[i] + F + c_km * closed
+            if cost < V[k + 1] - 1e-12:
+                V[k + 1] = cost
+                prev[k + 1] = i
+    if not np.isfinite(V[n]):
+        return np.inf, [], np.inf
+    routes, k = [], n
+    while k > 0:
+        i = prev[k]
+        routes.append(list(p[i:k] - 1))
+        k = i
+    routes = routes[::-1]
+    km = sum(route_length(r, D) for r in routes)
+    return float(V[n]), routes, float(km)
+
+
+def route_length(route, D):
+    path = np.r_[0, np.asarray(route) + 1, 0]
+    return float(D[path[:-1], path[1:]].sum())

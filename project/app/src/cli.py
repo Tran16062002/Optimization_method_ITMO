@@ -21,6 +21,13 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent
+# Журнал содержит кириллицу и символы ₽, λ, μ: в консоли Windows (cp1251/cp866) или при
+# перенаправлении вывода в файл без этого возможна ошибка UnicodeEncodeError.
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
 sys.path.insert(0, str(ROOT))
 
 from optilab import plots  # noqa: E402
@@ -136,7 +143,10 @@ def cmd_solve(args):
                                                     data["methods"]["seed"]), out / "stage4_convergence.png"))
     md = ["# Результаты расчёта", "", "```", R["log"].text(), "```", ""] + [f"![]({f})" for f in figs]
     (out / "summary.md").write_text("\n".join(md), encoding="utf-8")
-    print(f"\nРезультаты: {out / 'result.json'}, журнал: {out / 'log.txt'}, графики: {len(figs)} файлов")
+    total = sum(R["total"].values())
+    print(f"\nКритерий: затраты сети F = {total:,.2f} ₽/день".replace(",", " ")
+          + ("; все ограничения выполнены" if all(R["checks"].values()) else "; ЕСТЬ НАРУШЕНИЯ ОГРАНИЧЕНИЙ"))
+    print(f"Результаты: {out / 'result.json'}, журнал: {out / 'log.txt'}, графики: {len(figs)} файлов")
     return 0
 
 
@@ -198,9 +208,9 @@ def cmd_verify(args):
             continue
         q = s4["q"][p["idx"]]
         ex, _, _ = vrp.solve(p["D"], q, f["capacity"], f["cost_per_km"], f["fixed_cost_per_route"], "exact")
-        same = abs(ex.cost - p["cost"]) < 1e-6
+        same = abs(ex.f - p["cost"]) < 1e-6
         ok &= same
-        print(f"  склад {p['warehouse'] + 1}: {n} ПВЗ, перебор {ex.nfev} перестановок: {ex.cost:.2f} ₽, "
+        print(f"  склад {p['warehouse'] + 1}: {n} ПВЗ, перебор {ex.evaluations} перестановок: {ex.f:.2f} ₽, "
               f"метаэвристика: {p['cost']:.2f} ₽ — {'совпадает' if same else 'РАСХОДИТСЯ'}")
     print("Проверка 2. Транспортная задача: собственный симплекс-метод против scipy linprog")
     s2 = R["stage2"]
@@ -236,7 +246,7 @@ def cmd_params(args):
     f = data["fleet"]
     q = s4["q"][p["idx"]]
     budget = data["methods"]["stage4"]["budget"]
-    ex = vrp.solve(p["D"], q, f["capacity"], f["cost_per_km"], f["fixed_cost_per_route"], "sa", 60000, 99)[0].cost
+    ex = vrp.solve(p["D"], q, f["capacity"], f["cost_per_km"], f["fixed_cost_per_route"], "sa", 60000, 99)[0].f
     grid = {"sa": [("p0", [0.3, 0.8, 0.95]), ("t_end_ratio", [1e-1, 1e-3, 1e-5])],
             "aco": [("beta", [0.0, 2.0, 5.0]), ("rho", [0.1, 0.3, 0.7]), ("alpha", [0.5, 1.0, 2.0])]}
     rows = []
@@ -246,7 +256,7 @@ def cmd_params(args):
         for name, values in params:
             for v in values:
                 cs = [vrp.solve(p["D"], q, f["capacity"], f["cost_per_km"], f["fixed_cost_per_route"], meth,
-                                budget, s, **{name: v})[0].cost for s in range(args.runs)]
+                                budget, s, **{name: v})[0].f for s in range(args.runs)]
                 rows.append({"method": meth, "param": name, "value": v, "best": min(cs),
                              "median": float(np.median(cs)), "worst": max(cs),
                              "gap_median_%": 100 * (np.median(cs) - ex) / ex})

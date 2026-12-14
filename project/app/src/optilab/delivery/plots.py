@@ -86,7 +86,7 @@ def convergence_stage1(s1, keys=("de", "pso", "nelder_mead", "gradient")):
     fig, ax = plt.subplots(figsize=(7.5, 4))
     for i, k in enumerate([k for k in keys if k in s1["rows"]][:8]):
         r = s1["rows"][k]["result"]
-        ax.plot(r.history_nfev, r.history_f, color=SERIES[i], lw=2, label=s1["rows"][k]["method"])
+        ax.plot(r.history_evals, r.history, color=SERIES[i], lw=2, label=s1["rows"][k]["method"])
     ax.set_xscale("log")
     ax.set_xlabel("вычислений F1")
     ax.set_ylabel("лучшее F1, ₽/день")
@@ -179,7 +179,7 @@ def vrp_convergence(m, s1, s4, budget, seed):
     for i, key in enumerate(PERM_METHODS):
         res, _, _ = vrp.solve(p["D"], s4["q"][p["idx"]], f["capacity"], f["cost_per_km"],
                               f["fixed_cost_per_route"], key, budget, seed)
-        ax.plot(res.history_nfev, res.history, color=SERIES[i], lw=2, label=PERM_METHODS[key][0])
+        ax.plot(res.history_evals, res.history, color=SERIES[i], lw=2, label=PERM_METHODS[key][0])
     ax.set_xscale("log")
     ax.set_xlabel("вычислений стоимости (split)")
     ax.set_ylabel("₽ в день")

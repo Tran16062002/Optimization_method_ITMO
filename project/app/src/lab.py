@@ -18,6 +18,13 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent
+# Журнал содержит кириллицу и символы ₽, λ, μ: в консоли Windows (cp1251/cp866) или при
+# перенаправлении вывода в файл без этого возможна ошибка UnicodeEncodeError.
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
 sys.path.insert(0, str(ROOT))
 
 from optilab import expr as E  # noqa: E402

@@ -10,7 +10,8 @@ import pytest
 from optilab.delivery import vrp
 from optilab.delivery.data import InputError, load, validate
 from optilab.delivery.model import Model
-from optilab.delivery.pipeline import eoq_lagrange, solve_all
+from optilab.delivery.pipeline import solve_all
+from optilab.methods.lagrange_separable import eoq_lagrange
 from optilab.methods.simplex import simplex
 
 DATA = Path(__file__).resolve().parents[1] / "data" / "delivery.json"
@@ -91,7 +92,7 @@ def test_cvrp_exact_vs_brute_force():
                     continue
                 c = sum(5.0 + vrp.route_length(r, D) for r in parts)
                 best = min(best, c)
-        assert ex.cost == pytest.approx(best)
+        assert ex.f == pytest.approx(best)
 
 
 @pytest.mark.parametrize("method", ["sa", "aco", "ga", "tabu"])
@@ -102,8 +103,8 @@ def test_cvrp_metaheuristics_reach_optimum(method):
     q = rng.integers(2, 7, 7).astype(float)
     ex, _, _ = vrp.solve(D, q, 12.0, 1.0, 5.0, "exact")
     res, routes, _ = vrp.solve(D, q, 12.0, 1.0, 5.0, method, budget=4000, seed=0)
-    assert res.cost >= ex.cost - 1e-9
-    assert res.cost == pytest.approx(ex.cost, rel=0.02)
+    assert res.f >= ex.f - 1e-9
+    assert res.f == pytest.approx(ex.f, rel=0.02)
     assert sorted(i for r in routes for i in r) == list(range(7))       # (13)
     assert all(q[r].sum() <= 12.0 for r in routes)                      # (14)
 
@@ -190,3 +191,24 @@ def test_model_formulas(data):
     assert np.all(S >= m.qmin - 1e-9) and np.all(S <= m.qmax + 1e-9)
     assert np.allclose(S.mean(axis=0), (m.qmin + m.mu + m.qmax) / 3, rtol=0.03)   # среднее треугольного
     json.dumps(data)
+
+
+# ------------------------------------------------ единый интерфейс методов
+
+
+def test_unified_solver_interface():
+    from optilab.core import Problem
+    from optilab.solver import (ContinuousTask, LPTask, ScalarTask, SeparableTask, methods_for, solve)
+    sphere = Problem(f=lambda x: float(np.sum((x - 1) ** 2)), bounds=[[-5, 5], [-5, 5]])
+    for key in methods_for(ContinuousTask):
+        sol = solve(key, ContinuousTask(sphere, 2000), seed=0)
+        assert sol.f < 1e-2 and sol.iterations > 0 and sol.evaluations <= 2000 and sol.time >= 0
+    lp = solve("simplex", LPTask([2, 4, 3, 1], [[1, 1, 0, 0], [0, 0, 1, 1], [1, 0, 1, 0], [0, 1, 0, 1]],
+                                 ["<=", "<=", "=", "="], [100, 80, 90, 60]))
+    assert lp.f == pytest.approx(240) and lp.status == "optimal"
+    eoq = solve("lagrange", SeparableTask(np.array([3000.0, 1500.0]), np.array([5000.0, 5000.0]), 90.0, 1500.0, 5e5))
+    assert np.allclose(eoq.x, [390.5, 276.1], atol=0.1)
+    one = solve("piyavsky", ScalarTask(lambda t: (t - 2) ** 2, 0, 5, eps=1e-6))
+    assert abs(one.x - 2) < 1e-2
+    with pytest.raises(ValueError):          # метод не подходит к типу задачи
+        solve("simplex", ScalarTask(lambda t: t, 0, 1))

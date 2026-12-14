@@ -13,10 +13,10 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from ..methods import METHODS, run
+from ..methods import METHODS
+from ..methods.lagrange_separable import eoq_cost, eoq_lagrange  # noqa: F401  (реэкспорт для тестов)
 from ..methods.perm import PERM_METHODS
-from ..methods.piyavsky import golden_section, piyavsky
-from ..methods.simplex import simplex
+from ..solver import ContinuousTask, LPTask, ScalarTask, SeparableTask, solve
 from . import vrp
 from .data import PRINCIPLES
 from .model import Model
@@ -47,11 +47,12 @@ def stage1(m: Model, log: Log, cfg: dict, seed: int):
     keys = list(dict.fromkeys([primary] + list(cfg.get("compare", []))))
     rows = {}
     for key in keys:
-        res = [run(key, prob, max_evals=cfg["budget"], seed=seed + r) for r in range(cfg["runs"])]
+        res = [solve(key, ContinuousTask(prob, cfg["budget"]), seed=seed + r) for r in range(cfg["runs"])]
         fs = np.array([r.f for r in res])
         rows[key] = {"method": METHODS[key]["name"], "best": float(fs.min()), "median": float(np.median(fs)),
                      "worst": float(fs.max()), "time_ms": 1000 * float(np.mean([r.time for r in res])),
-                     "nfev": int(np.mean([r.nfev for r in res])), "iterations": int(np.mean([r.nit for r in res])),
+                     "nfev": int(np.mean([r.evaluations for r in res])),
+                     "iterations": int(np.mean([r.iterations for r in res])),
                      "result": res[int(np.argmin(fs))], "runs": res}
     best = rows[primary]["result"]
     P = best.x.reshape(m.K, 2)
@@ -59,7 +60,8 @@ def stage1(m: Model, log: Log, cfg: dict, seed: int):
     parts = m.stage1_parts(best.x)
     log("[Этап 1] Размещение складов: непрерывная негладкая многоэкстремальная задача, "
         f"переменных {2 * m.K}, бюджет {cfg['budget']} вычислений, запусков {cfg['runs']}")
-    log(f"  Основной метод: {METHODS[primary]['name']}")
+    log(f"  Основной метод: {METHODS[primary]['name']} (лучший из {cfg['runs']} запусков: итераций {best.iterations}, "
+        f"вычислений F1 {best.evaluations}, {1000 * best.time:.0f} мс)")
     for j, (x, y) in enumerate(P):
         log(f"  Склад {j + 1}: ({x:.3f}; {y:.3f}) км, ПВЗ: {int((lab == j).sum())}, "
             f"средний спрос {m.mu[lab == j].sum():.0f} посылок/день")
@@ -87,7 +89,8 @@ def stage2(m: Model, log: Log, s1: dict):
     b = np.bincount(lab, weights=m.mu, minlength=m.K)       # E[спрос]: для линейной цели E[F]=F(E[ξ])
     b_max = np.bincount(lab, weights=m.qmax, minlength=m.K)
     cmat, c, A, senses, rhs = m.transport_lp(P, b)
-    res = simplex(c, A, senses, rhs, maximize=False)
+    sol = solve("simplex", LPTask(c, A, senses, rhs, maximize=False))
+    res = sol.raw
     log("[Этап 2] Пополнение складов из источников — транспортная задача ЛП, двухфазный симплекс-метод")
     log(f"  Спрос складов b (средний) = {np.round(b, 1).tolist()}; мощности источников a = {m.a.tolist()}")
     if b_max.sum() > m.a.sum():
@@ -131,49 +134,13 @@ def stage2(m: Model, log: Log, s1: dict):
 # =================================================================== этап 3
 
 
-def eoq_lagrange(D, Kc, h, p, B, tol=1e-10):
-    """min sum K_j D_j / Q_j + h Q_j / 2   при   p * sum Q_j / 2 <= B.
-
-    Функция Лагранжа L = sum(K D / Q + h Q / 2) + lam (p sum Q / 2 - B).
-    dL/dQ_j = -K_j D_j / Q_j^2 + (h + lam p) / 2 = 0  =>  Q_j(lam) = sqrt(2 K_j D_j / (h + lam p)).
-    Если партии Уилсона Q_j(0) укладываются в лимит — ограничение неактивно, lam = 0.
-    Иначе lam > 0 — корень g(lam) = p sum Q_j(lam) / 2 - B = 0 (g убывает), метод Ньютона
-    с защитой делением отрезка пополам. Возвращает словарь с шагами."""
-    Qf = (lambda lam: np.sqrt(2 * Kc * D / (h + lam * p)))
-    g = (lambda lam: p * Qf(lam).sum() / 2 - B)
-    dg = (lambda lam: -p * p / 4 * np.sum(Qf(lam) / (h + lam * p)))
-    steps = []
-    Q0 = Qf(0.0)
-    if g(0.0) <= 0:
-        return {"lam": 0.0, "Q": Q0, "Q_wilson": Q0, "active": False, "steps": steps}
-    lo, hi = 0.0, 1e-6
-    while g(hi) > 0:
-        lo, hi = hi, hi * 2
-    lam = 0.5 * (lo + hi)
-    for k in range(100):
-        gv = g(lam)
-        steps.append((k, lam, gv))
-        if abs(gv) < tol * B:
-            break
-        if gv > 0:
-            lo = lam
-        else:
-            hi = lam
-        new = lam - gv / dg(lam)
-        lam = new if lo < new < hi else 0.5 * (lo + hi)
-    return {"lam": float(lam), "Q": Qf(lam), "Q_wilson": Q0, "active": True, "steps": steps}
-
-
-def eoq_cost(Q, D, Kc, h):
-    return float(np.sum(Kc * D / Q + h * Q / 2))
-
-
 def stage3(m: Model, log: Log, s1: dict, s2: dict):
     t0 = time.perf_counter()
     r = m.data["replenishment"]
     N = r["horizon_days"]
     D, Kc, h, p, B = m.eoq_params(s1["P"], s2["X"])
-    sol = eoq_lagrange(D, Kc, h, p, B)
+    lag = solve("lagrange", SeparableTask(D, Kc, h, p, B))
+    sol = lag.raw
     Q = sol["Q"]
     cost = eoq_cost(Q, D, Kc, h)
     cost_w = eoq_cost(sol["Q_wilson"], D, Kc, h)
@@ -197,7 +164,7 @@ def stage3(m: Model, log: Log, s1: dict, s2: dict):
         Qf = (lambda lam: np.sqrt(2 * Kc * D / (h + lam * p)))
         phi = (lambda lam: eoq_cost(Qf(lam), D, Kc, h) + lam * (p * Qf(lam).sum() / 2 - B))
         hi = max(1e-9, 4 * sol["lam"])
-        pv = piyavsky(phi, 0.0, hi, eps=1e-5 * abs(phi(sol["lam"])), maximize=True)
+        pv = solve("piyavsky", ScalarTask(phi, 0.0, hi, eps=1e-5 * abs(phi(sol["lam"])), maximize=True)).raw
         log(f"  Проверка: максимум двойственной функции φ(λ) методом ломаных — λ = {pv.x:.6g}, "
             f"φ = {_fmt(pv.f)} (= прямая задача {_fmt(cost)}, разрыв двойственности "
             f"{abs(cost - pv.f) / cost:.1e}), испытаний {pv.nfev}")
@@ -216,7 +183,7 @@ def _plan(m, Dm, idx, q, method, budget, runs, seed):
     for r in range(runs):
         res, routes, km = vrp.solve(Dm, q[idx], f["capacity"], f["cost_per_km"], f["fixed_cost_per_route"],
                                     method, budget, seed + r)
-        if best is None or res.cost < best[0].cost:
+        if best is None or res.f < best[0].f:
             best = (res, routes, km)
     return best
 
@@ -246,7 +213,7 @@ def stage4(m: Model, log: Log, s1: dict, cfg: dict, seed: int, quick: bool = Fal
             extra, pfail, ex_s = vrp.recourse(routes, Dm, f["capacity"], samples[:, idx], f["cost_per_km"],
                                               f.get("failure_penalty", 0.0))
             plan.append({"warehouse": j, "idx": idx, "D": Dm, "res": res, "routes": routes, "km": km,
-                         "cost": res.cost, "extra": extra, "pfail": pfail, "extra_s": ex_s})
+                         "cost": res.f, "extra": extra, "pfail": pfail, "extra_s": ex_s})
         det = sum(p["cost"] for p in plan)
         ex_s = sum(p["extra_s"] for p in plan)
         candidates.append({"alpha": a, "plan": plan, "plan_cost": det, "expected": det + float(ex_s.mean()),
@@ -266,6 +233,10 @@ def stage4(m: Model, log: Log, s1: dict, cfg: dict, seed: int, quick: bool = Fal
     a_name = "q_max" if chosen["alpha"] == "max" else f"α = {chosen['alpha']}"
     log(f"  Выбран план: {a_name}; ожидаемые затраты {_fmt(chosen['expected'])} ₽/день")
     q_ch = m.qmax if chosen["alpha"] == "max" else m.demand("expectation", chosen["alpha"])
+    for p in chosen["plan"]:
+        r = p["res"]
+        log(f"    Склад {p['warehouse'] + 1}: {r.name}, итераций {r.iterations}, вычислений стоимости "
+            f"{r.evaluations}, {1000 * r.time:.0f} мс; затраты плана {_fmt(r.f)} ₽")
     for p in chosen["plan"]:
         for r_i, r in enumerate(p["routes"]):
             ids = [m.ids[p["idx"][i]] for i in r]
@@ -288,7 +259,7 @@ def stage4(m: Model, log: Log, s1: dict, cfg: dict, seed: int, quick: bool = Fal
                 for r in range(runs):
                     res, _, _ = vrp.solve(p["D"], q_ch[p["idx"]], f["capacity"], f["cost_per_km"],
                                           f["fixed_cost_per_route"], key, budget, seed + r)
-                    tot[r] += res.cost
+                    tot[r] += res.f
                     tm += res.time
             comp[key] = {"method": PERM_METHODS[key][0], "best": float(tot.min()), "median": float(np.median(tot)),
                          "worst": float(tot.max()), "time_ms": 1000 * tm / runs}
@@ -311,8 +282,9 @@ def stage5(m: Model, log: Log, s4: dict, eps: float):
         for r_i, r in enumerate(p["routes"]):
             L = vrp.route_length(r, p["D"])
             fcost = (lambda t, L=L, s=len(r): m.departure_cost(L, s, t))
-            pv = piyavsky(fcost, a, b, eps=eps)
-            gx, gf, git, _ = golden_section(fcost, a, b, eps=1e-4)
+            pv = solve("piyavsky", ScalarTask(fcost, a, b, eps=eps)).raw
+            gs = solve("golden", ScalarTask(fcost, a, b), eps=1e-4)
+            gx, gf, git = gs.x, gs.f, gs.iterations
             T = m.route_hours(L, len(r), pv.x)
             back = pv.x + T
             ok = back <= m.data["schedule"]["close_hour"] + 1e-9
